@@ -2,57 +2,72 @@
 
 This is a personal fork, made for one Paladin. If you aren't that Paladin, use the [original SpellActivationOverlay](https://github.com/ennvina/spellactivationoverlay).
 
-## Paladin changes
+## HUD rings
 
-All changes are in `classes/paladin.lua` (search for `jimmied-sao`). Defaults are in `options/defaults.lua`.
+Every overlay sits on one of two rings around the screen center (`SpellActivationOverlay.lua`, `SAO.Rings` and `SAO.RingPlacement`):
 
-### Unsealed Wrath
+| Ring | Thickness | Length | Opacity | Used by |
+| --- | --- | --- | --- | --- |
+| inner (default) | 1.2 × the normal short side | normal | 100% | Unsealed Wrath, every upstream Paladin alert |
+| outer | 0.6 × | 1.4 × | 50% | Hammer of Wrath, Righteous Fury, Holy Shield |
 
-Unsealed Wrath stores echoes of your Seal (buffs "Echo of Command", "Echo of Righteousness" and so on), up to 3. The original addon only alerted at 3 echoes. This fork shows:
+An overlay picks its ring with the `ring` property (`"inner"` / `"outer"`), plumbed like `sound` through `components/effect.lua` and `components/display.lua`. The older `outer` and per-overlay `scale` properties are ignored for placement.
 
-| Echoes | Alert |
-| --- | --- |
-| 1 or 2 | Top bar (Denounce texture). Never pulses, never plays a sound. It shrinks as the echo buff's 15-second timer runs down. |
-| 3 | Top bar, plus both sides (Art of War texture) pop up, with one short, quiet sound (`SOUNDKIT.MAP_PING`) if the stage-3 dropdown says "With sound". Nothing pulses. |
+Settings (`/sao`, stored in `SpellActivationOverlayDB.alert`; limits in `SAO.HUD`, `options/db.lua`):
 
-- **Colors:** Echo of Command (1311703) is tinted red. Every other echo (Fury 1311701, Righteousness 1311704, Justice 1311705, Light 1328198, Wisdom 1328206) is yellow. The textures are desaturated first, so the tint is clean.
-- **Stage options:** red and yellow are separate effects. Each has three options in `/sao`, one per stage (index 1, 2 and 3 echoes), all on by default. Turning a stage off hides everything at that echo count. The stage-3 option has a **With sound / Silent** dropdown (default: with sound). Echo of Fury's options stand for all the non-Command echoes.
-- **Talent:** the alerts only appear with the Unsealed Wrath talent (1310735).
-- **Shrinking:** this uses the addon's global visual countdown setting (`/sao`, on by default). With it off, the bar stays full size.
-- **Sound:** played by the sides overlay when it appears, through the per-overlay sound support described below. It's skipped when the addon's global sound setting is off.
-- **Settings migration:** the original stored the Echo of Command option at index 3 as `true`/`false`. Migration `3.1.5` in `options/db.lua` turns `true` into `"sound"`, so an enabled option keeps working; `false` stays off.
+- **Distance From Center** (`alert.offset`, the former Offset slider): moves the inner ring. Default -60 (close), range -140 to 600.
+- **Gap Between Rings** (`alert.ringGap`, the former Scale slider): pixels between the inner ring's outer edge and the outer ring. Default 48, range 8 to 320. The outer ring's distance is always inner thickness + gap, so it can't overlap the inner ring.
 
-### Hammer of Wrath usable
+Ring sizes, thickness and opacity are fixed. The global opacity slider still dims everything. The Test button shows an inner pair, an outer pair and a top bar.
 
-A steady white bar at the top (`generictop_01`, desaturated, white) while Hammer of Wrath (24275) is usable and off cooldown, using the original's "counter" effect. It never pulses. `outer = 0.45` draws it above the Unsealed Wrath top bar so both can show. Its dropdown defaults to Silent.
+## Spec roles
 
-### Sound options
+`/sao` has a **Paladin specs** grid: Retribution and Protection, each with Primary and Secondary checkboxes (`SpellActivationOverlayDB.specRoles`, `options/specroles.lua`). Roles aren't exclusive: a spec can be both, or neither. Defaults: primary = Retribution, secondary = Protection.
 
-The original only plays its Spell Alert sound when an alert pulses. This fork adds two optional overlay properties to the shared code (`components/effect.lua`, `components/display.lua`, `SpellActivationOverlay.lua`, `components/sound.lua`):
+- The active spec is `GetActiveTalentGroup()` (1 = primary, 2 = secondary).
+- Unsealed Wrath is listed in `SAO.SpecRoleBySpell` as Retribution. The talent check in `variables/talent.lua` treats its talent as not taken outside a Retribution spec.
+- The custom alerts call `SAO:IsSpecRoleActive(role)` themselves.
+- Changing a checkbox, `PLAYER_TALENT_UPDATE` or `ACTIVE_TALENT_GROUP_CHANGED` re-checks everything.
 
-- `sound`: `true`, `false`, or a function returning one of them, checked each time the overlay appears. When set, it replaces the "only when pulsing" rule.
-- `soundKit`: play this sound kit (once per frame) instead of the Spell Alert sound.
+## Paladin alerts
 
-The addon's global sound setting still has to be on. The Paladin alerts use string option values (`"sound"` / `"silent"`) from the original's dropdown variants, and a `sound` function that reads the option. Upstream effects don't set `sound`, so they behave as before.
+All in `classes/paladin.lua` (search for `jimmied-sao`); defaults in `options/defaults.lua`. Option labels come from the overlay option's `label` (`options/overlayoptions.lua`).
+
+### Unsealed Wrath (Command) and (Other)
+
+Unsealed Wrath stores up to 3 echoes of your Seal. Needs the Unsealed Wrath talent (1310735) and a Retribution spec. Inner ring.
+
+| Stage | Echoes | Alert | Default |
+| --- | --- | --- | --- |
+| warmup (option 1) | 1-2 | Top bar (Denounce texture), never pulses, shrinks with the echo buff's timer | on, silent |
+| max (option 3) | 3 | Top bar stays; both sides (Art of War texture) flash | on, with sound |
+
+- Command (1311703) is red. Other (Fury 1311701, which stands for Righteousness 1311704, Justice 1311705, Light 1328198 and Wisdom 1328206) is pale yellow. Textures are desaturated first.
+- 2 echoes use the warmup option through `SAO.OptionIndexAliases` (`components/overlay.lua`), so one checkbox covers both.
+- Sounds: a short ping (`SOUNDKIT.MAP_PING`) when the stage starts, if its dropdown says "With sound": the 1-echo bar for warmup, the sides for max. Going from 1 to 2 echoes doesn't ping again.
+- Shrinking uses the global Visual Countdown setting.
+- Migration `3.1.5` turns an old `[3] = true` into `"sound"`.
+
+### Hammer of Wrath ready
+
+Outer ring, top only, white, never pulses. Shown while all are true: in combat, the target exists, is hostile, alive and at 20% health or less, your highest known rank (24275, 24274, 24239) is usable, and it's off cooldown (1.5 s or less counts as the GCD; a timer re-checks when the cooldown ends). The action button glows at the same time. Default silent.
 
 ### Righteous Fury missing
 
-Shown while the Shieldsworn talent (1328544) is taken and Righteous Fury (25780) is not on you, in or out of combat. It's a pulsing red arc on the left and right plus a red bar at the top and bottom, drawn above other alerts. Sound dropdown defaults to "With sound".
-
-Shieldsworn is the Protection capstone, so "has Shieldsworn" stands in for "is Protection". 1328551 is a different spell: the 6-second spell-block buff Shieldsworn grants.
+Outer ring, sides only, pulsing blue. In combat, in a Protection spec, without Righteous Fury (25780). Default with sound.
 
 ### Holy Shield missing
 
-Shown while all of these are true:
+Outer ring, bottom, pulsing cyan. In combat, in a Protection spec, you know a rank of Holy Shield (20925, 20927, 20928), none of those buffs is on you, and it's off cooldown (same GCD rule and re-check timer). Default with sound. It's on the bottom so it doesn't sit on top of the Righteous Fury sides.
 
-- the Shieldsworn talent is taken
-- you're in combat (`PLAYER_REGEN_DISABLED` / `ENABLED`, falling back to `UnitAffectingCombat`)
-- you know a rank of Holy Shield (20925, 20927, 20928) and none of those buffs is on you
-- Holy Shield is off cooldown; a cooldown of 1.5 seconds or less counts as the global cooldown and is ignored
+### Sound options
 
-While Holy Shield is on cooldown, a timer re-checks when the cooldown ends.
+The original only plays its Spell Alert sound when an alert pulses. Two optional overlay properties change that (`components/effect.lua`, `components/display.lua`, `SpellActivationOverlay.lua`, `components/sound.lua`):
 
-The alert is a pulsing blue arc on both sides, scaled to 1.35 and pushed outward (`outer = 0.55`). That keeps it outside the regular proc alerts so both can show at once. Sound dropdown defaults to "With sound".
+- `sound`: `true`, `false`, or a function, checked each time the overlay appears. When set, it replaces the "only when pulsing" rule.
+- `soundKit`: play this sound kit (once per frame) instead of the Spell Alert sound.
+
+The global Sound Effect setting still has to be on. The Paladin alerts store `"sound"` / `"silent"` as their option value (the original's string variants, shown as a dropdown).
 
 Spell IDs were checked on Wowhead's WoW Forever database in December 2026.
 
@@ -63,7 +78,7 @@ The addon installs as `Interface\AddOns\jimmysao` (TOC `jimmysao.toc`). Every te
 ## Removed from the original
 
 - All class modules except `classes/common.lua` and `classes/paladin.lua`, their option defaults and their settings migrations.
-- Shared components are otherwise unchanged, apart from the optional `sound` / `soundKit` overlay properties above.
+- Shared code is otherwise kept close to upstream; the jimmied changes there are the `sound` / `soundKit` / `ring` overlay properties, ring placement, option labels and aliases, the repurposed sliders and the spec-role talent check. All are marked `jimmied-sao`.
 - CurseForge: project ID in the TOC, `_curse/`, release-note drafts, the welcome banner pointing to CurseForge/Discord.
 - `.vscode/` and the Windows `zip.exe` / `bzip2.dll` packaging binaries.
 - Builds for every flavor except Forever.
@@ -76,7 +91,7 @@ Shared components (`components/`, `variables/`, `options/`) are kept close to th
 
 1. `luac5.1 -p` on every Lua file (syntax).
 2. `tests/check_files.py`: every file the TOC or an XML `Script`/`Include` names exists, every XML file parses, and every Lua file in `classes/`, `components/`, `options/` and `variables/` is loaded by the TOC.
-3. `tests/test_paladin.lua`: loads the real `project.lua`, class files, defaults and `db.lua` against stubbed WoW APIs, then checks that only the Paladin is registered, the Unsealed Wrath overlays (top bar at 1-3 echoes, sides at 3, one option per stage, nothing pulsing, red vs yellow), the Hammer of Wrath bar, that every sound dropdown switches its overlay's sound, both warning conditions (including the cooldown timer), the option defaults and the `[3]` migration.
+3. `tests/test_paladin.lua`: loads the real `project.lua`, defaults, `db.lua`, `specroles.lua`, `SpellActivationOverlay.lua` and class files against stubbed WoW APIs. It checks that only the Paladin is registered, the ring math (outer thinner, more translucent and always outside the inner ring), spec roles, each alert's ring, position, color, stages, labels and sound dropdowns, the Hammer of Wrath / Righteous Fury / Holy Shield conditions (including cooldown re-check timers), the option defaults and the DB defaults and migration.
 4. A package build, then a syntax check of the minified Lua in the zip.
 
 These are offline checks. They can't prove the alerts look right in game.

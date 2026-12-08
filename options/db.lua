@@ -79,6 +79,19 @@ local migrations = {
     end},
 }
 
+-- jimmied-sao: HUD ring settings. distance = inner ring offset from the default frame size (pixels, can be negative);
+-- gap = pixels between the inner ring's outer edge and the outer ring. See DETAILS.md.
+SAO.HUD = {
+    distance = { default = -60, min = -140, max = 600, step = 10 },
+    gap = { default = 48, min = 8, max = 320, step = 8 },
+};
+
+-- jimmied-sao: which talent groups (1 = primary, 2 = secondary) count as Retribution / Protection. Not exclusive.
+SAO.defaultSpecRoles = {
+    retribution = { [1] = true, [2] = false },
+    protection = { [1] = false, [2] = true },
+};
+
 -- Load database and use default values if needed
 function SAO.LoadDB(self)
     local db = SpellActivationOverlayDB or {};
@@ -95,7 +108,13 @@ function SAO.LoadDB(self)
         db.alert.enabled = db.alert.opacity > 0;
     end
     if (type(db.alert.offset) == "nil") then
-        db.alert.offset = 0;
+        db.alert.offset = SAO.HUD.distance.default;
+    end
+    if (type(db.alert.ringGap) == "nil") then
+        db.alert.ringGap = SAO.HUD.gap.default;
+    end
+    if type(db.specRoles) ~= 'table' then
+        db.specRoles = CopyTable(SAO.defaultSpecRoles);
     end
     if (type(db.alert.scale) == "nil") then
         db.alert.scale = 1;

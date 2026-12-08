@@ -13,6 +13,28 @@ local useVisualCountdown = true;
 local textCountdownScale = 0;
 local useSound = false;
 
+--[[
+    jimmied-sao: HUD rings. Every overlay sits on the inner ring (default) or the outer ring (extra.ring = "outer").
+    Inner: thicker and fully visible. Outer: thinner, longer, translucent, always outside the inner ring by ringGap pixels.
+    The only settings are the inner ring's distance from the center (alert.offset) and the gap (alert.ringGap). See DETAILS.md.
+]]
+local RINGS = {
+    inner = { thickness = 1.2, length = 1.0, alpha = 1.0 },
+    outer = { thickness = 0.6, length = 1.4, alpha = 0.5 },
+};
+local ringGap = 48;
+SAO.Rings = RINGS;
+
+-- Size of an overlay on a ring and its distance outside the inner frame edge (pure function, unit-tested)
+-- Returns thickness (across the ring), length (along the ring) and outerSide (pixels beyond the frame edge)
+function SAO.RingPlacement(ringName, longSide, shortSide, gap)
+	local ring = RINGS[ringName] or RINGS.inner;
+	local thick = shortSide * ring.thickness;
+	local len = longSide * ring.length;
+	local outerSide = ring == RINGS.outer and (shortSide * RINGS.inner.thickness + gap) or 0;
+	return thick, len, outerSide;
+end
+
 function SpellActivationOverlay_OnLoad(self)
 	SAO.Frame = self;
 	SAO.ShowAllOverlays = SpellActivationOverlay_ShowAllOverlays;
@@ -26,6 +48,7 @@ function SpellActivationOverlay_OnLoad(self)
 
 	self.offset = 0;
 	self.scale = 1;
+	self.ringGap = ringGap;
 	SpellActivationOverlay_OnChangeGeometry(self);
 
 	self.useTimer = true; -- Should be true if either useVisualCountdown is true or textCountdownScale is greater than 0
@@ -116,6 +139,8 @@ function SpellActivationOverlay_OnChangeGeometry(self)
 	local newSize = 256 * sizeScale + self.offset;
 	-- Resize the parent instead of self because the parent is the one bearing the Size element
 	self:GetParent():SetSize(newSize, newSize);
+
+	ringGap = self.ringGap or ringGap;
 
 	-- Resize existing overlays and prepare variables for future overlays
 	longSide = 256 * sizeScale * self.scale;
@@ -326,51 +351,53 @@ function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position
 		overlay.texture:SetTexCoord(texRight,texTop, texLeft,texTop, texRight,texBottom, texLeft,texBottom);
 	end
 
-	local outerFactor = type(extra) == 'table' and extra.outer or 0;
+	-- jimmied-sao: place the overlay on its HUD ring (extra.outer and the per-overlay scale are ignored)
+	local ringName = type(extra) == 'table' and extra.ring or "inner";
+	local ring = RINGS[ringName] or RINGS.inner;
 
 	overlay.SetGeometry = function(self, longSide, shortSide)
 		local parent = self:GetParent();
 
 		self:ClearAllPoints();
 
-		local outerSide = outerFactor * shortSide * scale;
+		local thick, len, outerSide = SAO.RingPlacement(ringName, longSide, shortSide, ringGap);
 
 		local width, height;
 		if ( position == "CENTER" ) then
-			width, height = longSide, longSide;
+			width, height = len, len;
 			self:SetPoint("CENTER", parent, "CENTER", 0, 0);
 		elseif ( position == "LEFT" ) then
-			width, height = shortSide, longSide;
+			width, height = thick, len;
 			self:SetPoint("RIGHT", parent, "LEFT", -outerSide, 0);
 		elseif ( position == "RIGHT" ) then
-			width, height = shortSide, longSide;
+			width, height = thick, len;
 			self:SetPoint("LEFT", parent, "RIGHT", outerSide, 0);
 		elseif ( position == "TOP" ) then
-			width, height = longSide, shortSide;
+			width, height = len, thick;
 			self:SetPoint("BOTTOM", parent, "TOP", 0, outerSide);
 		elseif ( position == "BOTTOM" ) then
-			width, height = longSide, shortSide;
+			width, height = len, thick;
 			self:SetPoint("TOP", parent, "BOTTOM", 0, -outerSide);
 		elseif ( position == "TOPRIGHT" ) then
-			width, height = shortSide, shortSide;
+			width, height = thick, thick;
 			self:SetPoint("BOTTOMLEFT", parent, "TOPRIGHT", outerSide, outerSide);
 		elseif ( position == "TOPLEFT" ) then
-			width, height = shortSide, shortSide;
+			width, height = thick, thick;
 			self:SetPoint("BOTTOMRIGHT", parent, "TOPLEFT", -outerSide, outerSide);
 		elseif ( position == "BOTTOMRIGHT" ) then
-			width, height = shortSide, shortSide;
+			width, height = thick, thick;
 			self:SetPoint("TOPLEFT", parent, "BOTTOMRIGHT", outerSide, -outerSide);
 		elseif ( position == "BOTTOMLEFT" ) then
-			width, height = shortSide, shortSide;
+			width, height = thick, thick;
 			self:SetPoint("TOPRIGHT", parent, "BOTTOMLEFT", -outerSide, -outerSide);
 		else
 			--GMError("Unknown SpellActivationOverlay position: "..tostring(position));
 			return;
 		end
 
-		self:SetSize(width * scale, height * scale);
-		self.mask:SetSize(longSide * scale, longSide * scale);
-		self.combat:SetSize(longSide * scale * combatOverlayFactor, longSide * scale * combatOverlayFactor);
+		self:SetSize(width, height);
+		self.mask:SetSize(len, len);
+		self.combat:SetSize(len * combatOverlayFactor, len * combatOverlayFactor);
 		if overlay.hasText and textCountdownScale > 0 then
 			self.durationText.text:SetScale(textCountdownScale * sizeScale * parent.scale);
 		end
@@ -381,7 +408,7 @@ function SpellActivationOverlay_ShowOverlay(self, spellID, texturePath, position
 	overlay.texture:SetTexture(texturePath);
 	overlay.texture:SetVertexColor(r / 255, g / 255, b / 255);
 	overlay.texture:SetDesaturation(type(extra) == 'table' and extra.desaturate == true and 1 or 0);
-	overlay.alpha = a / 255; -- Don't bother setting the vertex color alpha, it will be overwritten by animations
+	overlay.alpha = a / 255 * ring.alpha; -- Don't bother setting the vertex color alpha, it will be overwritten by animations
 	overlay.durationText:SetAlpha(overlay.alpha);
 	
 	overlay.animOut:Stop();	--In case we're in the process of animating this out.

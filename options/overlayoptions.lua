@@ -19,7 +19,8 @@ end
 -- testAuraID optional spell ID used to test the aura in lieu of auraID
 -- @note Options must be linked asap, not during loadOptions() which would be loaded only when the options panel is opened
 -- By linking options as soon as possible, before their respective RegisterAura() calls, options can be used by initial triggers, if any
-function SAO.AddOverlayOption(self, talentID, auraID, hash, talentSubText, variants, testHash, testAuraID)
+-- label (jimmied-sao) optional text that replaces the generated checkbox text
+function SAO.AddOverlayOption(self, talentID, auraID, hash, talentSubText, variants, testHash, testAuraID, label)
     local talentText = self:GetTalentText(talentID);
     if not talentText or (not self:IsFakeSpell(auraID) and not self:DoesSpellExist(auraID)) then
         if not talentText then
@@ -58,6 +59,16 @@ function SAO.AddOverlayOption(self, talentID, auraID, hash, talentSubText, varia
         --     classColor = dimmedClassColor:GenerateHexColor();
         -- end
         -- text = text..WrapTextInColorCode(className, classColor).." ";
+
+        if type(label) == 'string' then -- jimmied-sao: fixed label
+            self.Text:SetText(text..label);
+            if (enabled) then
+                self.Text:SetTextColor(1, 1, 1);
+            else
+                self.Text:SetTextColor(0.5, 0.5, 0.5);
+            end
+            return nil;
+        end
 
         -- Talent text
         text = text..talentText;
@@ -119,7 +130,7 @@ function SAO.AddOverlayOption(self, talentID, auraID, hash, talentSubText, varia
                 for _, o in ipairs(display.overlays) do
                     local texture, positions, scale, r, g, b, a, autoPulse, forcePulsePlay, endTime, combatOnly, level, outer, desaturate = testTexture or o.texture, o.position, o.scale, o.r, o.g, o.b, o.a, o.autoPulse, o.autoPulse, nil, o.combatOnly, (o.level or SAO.Constants.DefaultLevel), (o.outer or 0), (o.desaturate == true);
                     -- Note: texture is assigned to testTexture or o.texture, forcePulsePlay is assigned to o.autoPulse, endTime is assigned to nil
-                    self:ActivateOverlay(testHashData, fakeOffset+(testAuraID or auraID), texture, positions, scale, r, g, b, a, autoPulse, forcePulsePlay, endTime, combatOnly, { strata = "DIALOG", level = 9000 + level, outer = outer, desaturate = desaturate });
+                    self:ActivateOverlay(testHashData, fakeOffset+(testAuraID or auraID), texture, positions, scale, r, g, b, a, autoPulse, forcePulsePlay, endTime, combatOnly, { strata = "DIALOG", level = 9000 + level, outer = outer, desaturate = desaturate, ring = o.ring });
                     fakeOffset = fakeOffset + 1000000; -- Add offset so that different nodes in the same bucket may share the same 'location' for testing purposes
                 end
             else

@@ -195,25 +195,27 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
         SAO:ApplySpellAlertOpacity(SpellActivationOverlayDB.alert.enabled ~= wasEnabled);
     end
 
+    -- jimmied-sao: the "scale" slider is the HUD ring gap; ring size and thickness are fixed (DETAILS.md)
     local scaleSlider = SpellActivationOverlayOptionsPanelSpellAlertScaleSlider;
-    scaleSlider.Text:SetText("Scale Factor");
-    _G[scaleSlider:GetName().."Low"]:SetText(SMALL);
-    _G[scaleSlider:GetName().."High"]:SetText(LARGE);
-    scaleSlider:SetMinMaxValues(0.25, 2.5);
-    scaleSlider:SetValueStep(0.05);
-    scaleSlider.initialValue = SpellActivationOverlayDB.alert.scale;
+    scaleSlider.Text:SetText("Gap Between Rings");
+    _G[scaleSlider:GetName().."Low"]:SetText(NARROW or "Narrow");
+    _G[scaleSlider:GetName().."High"]:SetText(WIDE or "Wide");
+    scaleSlider:SetMinMaxValues(SAO.HUD.gap.min, SAO.HUD.gap.max);
+    scaleSlider:SetValueStep(SAO.HUD.gap.step);
+    scaleSlider.initialValue = SpellActivationOverlayDB.alert.ringGap;
     scaleSlider:SetValue(scaleSlider.initialValue);
     scaleSlider.ApplyValueToEngine = function(self, value)
-        SpellActivationOverlayDB.alert.scale = value;
+        SpellActivationOverlayDB.alert.ringGap = value;
         SAO:ApplySpellAlertGeometry();
     end
 
+    -- jimmied-sao: the "offset" slider is the inner ring's distance from the center
     local offsetSlider = SpellActivationOverlayOptionsPanelSpellAlertOffsetSlider;
-    offsetSlider.Text:SetText("Offset");
+    offsetSlider.Text:SetText("Distance From Center");
     _G[offsetSlider:GetName().."Low"]:SetText(NEAR);
     _G[offsetSlider:GetName().."High"]:SetText(FAR);
-    offsetSlider:SetMinMaxValues(-200, 400);
-    offsetSlider:SetValueStep(20);
+    offsetSlider:SetMinMaxValues(SAO.HUD.distance.min, SAO.HUD.distance.max);
+    offsetSlider:SetValueStep(SAO.HUD.distance.step);
     offsetSlider.initialValue = SpellActivationOverlayDB.alert.offset;
     offsetSlider:SetValue(offsetSlider.initialValue);
     offsetSlider.ApplyValueToEngine = function(self, value)
@@ -260,6 +262,9 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
         SAO:ApplySpellAlertSound();
     end
 
+    -- jimmied-sao: which spec is Retribution / Protection (options/specroles.lua)
+    SAO:CreateSpecRoleCheckboxes(SpellActivationOverlayOptionsPanel, soundSlider);
+
     local testButton = SpellActivationOverlayOptionsPanelSpellAlertTestButton;
     testButton:SetText("Toggle Test");
     testButton.fakeSpellID1 = 42;
@@ -276,7 +281,7 @@ function SpellActivationOverlayOptionsPanelMixin:Init()
             -- Test with strata = "DIALOG" to see above the options panel itself
             -- Test with level = 8999, below the range of 9000-10000, to let overlay previews have priority about the Toggle Test feature
             SAO:ActivateOverlay(0, self.fakeSpellID1, SAO.TexName[testTextureLeftRight], "Left + Right (Flipped)", 1, 255, 255, 255, 255, false, nil, GetTime()+5, false, { strata = "DIALOG", level = 8999 });
-            SAO:ActivateOverlay(0, self.fakeSpellID2, SAO.TexName[testTextureOuter]    , "Left + Right (Flipped)", 1, 255, 255, 255, 255, false, nil, GetTime()+5, false, { strata = "DIALOG", level = 8999, outer = 1 });
+            SAO:ActivateOverlay(0, self.fakeSpellID2, SAO.TexName[testTextureOuter]    , "Left + Right (Flipped)", 1, 255, 255, 255, 255, false, nil, GetTime()+5, false, { strata = "DIALOG", level = 8999, ring = "outer" }); -- jimmied-sao: outer HUD ring
             SAO:ActivateOverlay(0, self.fakeSpellID3, SAO.TexName[testTextureTop]      , testPositionTop         , 1, 255, 255, 255, 255, false, nil, GetTime()+5, false, { strata = "DIALOG", level = 8999 });
             self.testTimerTicker = C_Timer.NewTicker(4.9, -- Ticker must be slightly shorter than overlay duration, to refresh it before losing it
             function()
@@ -425,8 +430,8 @@ local function defaultFunc(self)
     local defaultClassOptions = SAO.defaults.classes and SAO.CurrentClass and SAO.defaults.classes[SAO.CurrentClass.Intrinsics[2]];
     self:applyAll(
         1, -- opacity
-        1, -- scale
-        0, -- offset
+        SAO.HUD.gap.default, -- jimmied-sao: ring gap (the "scale" slider)
+        SAO.HUD.distance.default, -- jimmied-sao: inner ring distance (the "offset" slider)
         1, -- visual countdown
         0, -- text countdown
         SAO.IsCata() and 1 or 0, -- sound
@@ -449,8 +454,8 @@ local function applyAllFunc(self, opacityValue, scaleValue, offsetValue, visualC
 
     local scaleSlider = SpellActivationOverlayOptionsPanelSpellAlertScaleSlider;
     scaleSlider:SetValue(scaleValue);
-    if (SpellActivationOverlayDB.alert.scale ~= scaleValue) then
-        SpellActivationOverlayDB.alert.scale = scaleValue;
+    if (SpellActivationOverlayDB.alert.ringGap ~= scaleValue) then
+        SpellActivationOverlayDB.alert.ringGap = scaleValue;
         geometryChanged = true;
     end
 

@@ -39,23 +39,21 @@ SAO.defaults = {
                 [1299796] = { -- Insight (Forever)
                     [0] = true,
                 },
-                [1311701] = { -- Unsealed Wrath echoes other than Command (Forever), represented by Echo of Fury (jimmied)
-                    [1] = true,    -- 1 echo
-                    [2] = true,    -- 2 echoes
-                    [3] = "sound", -- 3 echoes ("sound" or "silent")
+                [1311701] = { -- Unsealed Wrath (Other): echoes other than Command, represented by Echo of Fury (Forever, jimmied)
+                    [1] = "silent", -- warmup (1-2 echoes): "sound" or "silent"; false = off
+                    [3] = "sound",  -- max (3 echoes)
                 },
-                [1311703] = { -- Unsealed Wrath: Echo of Command (Forever)
-                    [1] = true,
-                    [2] = true,
+                [1311703] = { -- Unsealed Wrath (Command): Echo of Command (Forever, jimmied)
+                    [1] = "silent",
                     [3] = "sound",
                 },
-                [24275] = { -- Hammer of Wrath usable (Forever, jimmied)
+                [24275] = { -- Hammer of Wrath ready (Forever, jimmied)
                     [0] = "silent",
                 },
-                [25780] = { -- Righteous Fury missing while Shieldsworn (jimmied)
-                    [0] = "sound", -- "sound" or "silent"
+                [25780] = { -- Righteous Fury missing, Protection, in combat (jimmied)
+                    [0] = "sound",
                 },
-                [20925] = { -- Holy Shield missing in combat while Shieldsworn (jimmied)
+                [20925] = { -- Holy Shield missing, Protection, in combat (jimmied)
                     [0] = "sound",
                 },
                 [1323419] = { -- Revelation (Forever)

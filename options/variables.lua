@@ -21,8 +21,9 @@ end
 
 -- Apply spell alert geometry i.e., scale and offset
 function SAO.ApplySpellAlertGeometry(self)
-    SpellActivationOverlayAddonFrame.scale = SpellActivationOverlayDB.alert.scale;
+    SpellActivationOverlayAddonFrame.scale = 1; -- jimmied-sao: ring sizes are fixed; only distance and gap are settings
     SpellActivationOverlayAddonFrame.offset = SpellActivationOverlayDB.alert.offset;
+    SpellActivationOverlayAddonFrame.ringGap = SpellActivationOverlayDB.alert.ringGap;
     SpellActivationOverlay_OnChangeGeometry(SpellActivationOverlayAddonFrame);
 end
 

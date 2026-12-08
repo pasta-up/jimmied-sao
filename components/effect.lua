@@ -305,6 +305,7 @@ local function addOneOverlay(overlays, overlayConfig, project, default, triggers
         desaturate = getValueOrDefault(overlayConfig.desaturate, default.desaturate),
         sound = getValueOrDefault(overlayConfig.sound, default.sound), -- jimmied-sao: nil (pulse decides), boolean or function
         soundKit = overlayConfig.soundKit or default.soundKit, -- jimmied-sao: play this SOUNDKIT instead of the Spell Alert sound
+        ring = overlayConfig.ring or default.ring, -- jimmied-sao: HUD ring, "inner" (default) or "outer"
         pulse = getValueOrDefault(overlayConfig.pulse, default.pulse),
         text = getValueOrDefault(overlayConfig.text, default.text),
         option = mergeOption(default.option, overlayConfig.option),
@@ -771,6 +772,7 @@ local function RegisterNativeEffectNow(self, effect)
                 desaturate = desaturate,
                 sound = overlay.sound,
                 soundKit = overlay.soundKit,
+                ring = overlay.ring,
                 autoPulse = autoPulse,
                 combatOnly = combatOnly,
                 text = text,
@@ -939,7 +941,7 @@ function SAO:AddEffectOptions()
                 if type(variants) == 'function' then
                     variants = variants();
                 end
-                self:AddOverlayOption(talent, buff, setupHash, subText, variants, testHash);
+                self:AddOverlayOption(talent, buff, setupHash, subText, variants, testHash, nil, option.label); -- jimmied-sao: option.label
             end
         end
 
