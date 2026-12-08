@@ -1,4 +1,16 @@
-## SpellActivationOverlay Changelog
+## jimmied-sao Changelog
+
+Personal Paladin-only fork for WoW Forever. Release versions come from the VERSION file and Git tags (see DETAILS.md).
+
+#### v1.0 (based on SpellActivationOverlay 3.1.4)
+
+- Unsealed Wrath: alert at 1 echo (top), 2 echoes (both sides) and 3 echoes (top + both sides, pulsing), one option for all three
+- New: Righteous Fury missing (red, all edges) while Shieldsworn is taken
+- New: Holy Shield missing in combat while off cooldown (blue, larger outer arc) while Shieldsworn is taken
+- Removed every class except Paladin, all flavors except Forever, and CurseForge publishing
+- Added offline tests and GitHub Actions CI + auto-release
+
+## SpellActivationOverlay Changelog (upstream)
 
 #### v3.1.4 (2026-12-xx)
 

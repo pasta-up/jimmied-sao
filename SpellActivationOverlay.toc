@@ -1,6 +1,6 @@
-## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504, 120105
-## Title: |TInterface/Icons/Spell_Frost_Stun:16:16:0:0:512:512:64:448:64:448|t SpellActivationOverlay |cff66bbff3.1.4|r |TInterface/Icons/trade_engineering:16:16:0:0:512:512:32:480:32:480|t
-## Notes: Display overlays and glow buttons to improve your gameplay!
+## Interface: 16001
+## Title: |TInterface/Icons/Spell_Holy_AvengersShield:16:16:0:0:512:512:64:448:64:448|t SpellActivationOverlay |cffff8000jimmied|r |cff66bbffdev|r
+## Notes: Paladin-only SpellActivationOverlay fork for WoW Forever: Unsealed Wrath echoes, Righteous Fury and Holy Shield warnings.
 ## Notes-deDE: Zeigt Overlays und leuchtende Schaltflächen zur Verbesserung Ihres Gameplays an!
 ## Notes-frFR: Affiche des overlays et illumine des boutons pour améliorer votre expérience de jeu !
 ## Notes-esES: ¡Muestra overlays y resalta botones para mejorar su experiencia de juego!
@@ -22,12 +22,12 @@
 ## Category-koKR: 전투 향상
 ## Category-zhCN: 战斗改进
 ## Category-zhTW: 戰鬥改進
-## Author: Vinny/Ennvina
-## Version: 3.1.4
+## Author: Vinny/Ennvina; jimmied fork by pasta-up
+## Version: dev
 ## SavedVariables: SpellActivationOverlayDB
 ## IconTexture: Interface/AddOns/SpellActivationOverlay/textures/icon64
 ## X-SAO-Build: dev
-## X-Curse-Project-ID: 649417
+## X-Website: https://github.com/pasta-up/jimmied-sao
 ## OptionalDeps: Blizzard_AuraContainer
 
 # The original SpellActivationOverlay.lua, SpellActivationOverlay.xml, the spell alert sound and all textures were created by Blizzard Entertainment, Inc.
@@ -84,17 +84,7 @@ variables\talent.lua
 textures\texname.lua
 
 classes\common.lua
-classes\deathknight.lua
-classes\druid.lua
-classes\hunter.lua
-classes\mage.lua
-classes\monk.lua
 classes\paladin.lua
-classes\priest.lua
-classes\rogue.lua
-classes\shaman.lua
-classes\warlock.lua
-classes\warrior.lua
 
 options\defaults.lua
 options\db.lua

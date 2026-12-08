@@ -393,7 +393,162 @@ local function useUnsealedWrath()
                 1328206, -- Echo of Wisdom
             },
             talent = 1310735, -- Unsealed Wrath
-            overlay = { stacks = 3, texture = "denounce", position = "Top" },
+            -- jimmied-sao: 1 echo = top, 2 echoes = both sides, 3 echoes = top + both sides (pulsing)
+            -- One option (index 0, any stacks) controls all three; see DETAILS.md
+            overlays = {
+                { stacks = 1, texture = "denounce", position = "Top", pulse = false, option = false },
+                { stacks = 2, texture = "art_of_war", position = "Left + Right (Flipped)", pulse = false, option = false },
+                { stacks = 3, texture = "art_of_war", position = "Left + Right (Flipped)", pulse = true, option = false },
+                { stacks = 3, texture = "denounce", position = "Top", pulse = true, option = {
+                    setupHash = SAO:HashNameFromStacks(0),
+                    testHash = { SAO:HashNameFromStacks(1), SAO:HashNameFromStacks(2), SAO:HashNameFromStacks(3) },
+                } },
+            },
+        }
+    );
+end
+
+--[[
+    jimmied-sao: Protection warnings (Forever), both only while the Shieldsworn talent is taken.
+    - Righteous Fury missing: aggressive red flash on all four edges.
+    - Holy Shield missing in combat while it is off cooldown: blue flash in a larger, outer arc,
+      so it can show at the same time as the regular proc alerts.
+    Details: DETAILS.md
+]]
+local righteousFury = 25780;
+local holyShieldRanks = { 20925, 20927, 20928 }; -- Buff IDs are the spell IDs
+local shieldsworn = 1328544; -- Talent (1328551 is its 6 sec spell-block buff)
+local gcdThreshold = 1.5; -- A cooldown this short is only the global cooldown
+
+local function hasPlayerAuraFromList(spellIDs)
+    for _, spellID in ipairs(spellIDs) do
+        if SAO:HasPlayerAuraBySpellID(spellID) then
+            return true;
+        end
+    end
+    return false;
+end
+
+local function highestKnownRank(spellIDs)
+    for i = #spellIDs, 1, -1 do
+        if IsPlayerSpell(spellIDs[i]) then -- Exact rank (SAO:IsSpellLearned matches any rank by name)
+            return spellIDs[i];
+        end
+    end
+    return nil;
+end
+
+-- Seconds until the spell is off cooldown; 0 if it is ready or only on the global cooldown
+local function cooldownRemaining(spellID)
+    local start, duration;
+    if C_Spell and C_Spell.GetSpellCooldown then
+        local info = C_Spell.GetSpellCooldown(spellID);
+        if info then
+            start, duration = info.startTime, info.duration;
+        end
+    else
+        start, duration = GetSpellCooldown(spellID);
+    end
+    if type(start) ~= 'number' or type(duration) ~= 'number' or duration <= gcdThreshold then
+        return 0;
+    end
+    return math.max(0, start + duration - GetTime());
+end
+
+local function refreshCustom(bucket, state)
+    bucket:setCustom(bucket.custom.isActivated(bucket, state));
+end
+
+SAO.JimmiedPaladin = {
+    righteousFury = righteousFury,
+    holyShieldRanks = holyShieldRanks,
+    shieldsworn = shieldsworn,
+
+    isRighteousFuryMissing = function(bucket, state)
+        return not SAO:HasPlayerAuraBySpellID(righteousFury);
+    end,
+
+    isHolyShieldMissing = function(bucket, state)
+        local inCombat = state.inCombat;
+        if inCombat == nil then
+            inCombat = UnitAffectingCombat("player") and true or false;
+        end
+        if not inCombat then
+            return false;
+        end
+
+        local rank = highestKnownRank(holyShieldRanks);
+        if not rank or hasPlayerAuraFromList(holyShieldRanks) then
+            return false;
+        end
+
+        local remaining = cooldownRemaining(rank);
+        if remaining > 0 then
+            -- Re-check once the cooldown ends; a newer timer replaces this one
+            state.timerToken = (state.timerToken or 0) + 1;
+            local token = state.timerToken;
+            C_Timer.After(remaining + 0.05, function()
+                if state.timerToken == token then
+                    refreshCustom(bucket, state);
+                end
+            end);
+            return false;
+        end
+        return true;
+    end,
+};
+
+local function useRighteousFuryWarning()
+    local red = { 255, 32, 32 };
+    SAO:CreateEffect(
+        "righteous_fury_missing",
+        SAO.FOREVER,
+        righteousFury,
+        "custom",
+        {
+            talent = shieldsworn,
+            custom = {
+                isActivated = SAO.JimmiedPaladin.isRighteousFuryMissing,
+                events = {
+                    [{ "UNIT_AURA", "player" }] = refreshCustom,
+                    ["PLAYER_ENTERING_WORLD"] = refreshCustom,
+                },
+            },
+            overlays = {
+                { texture = "genericarc_05", position = "Left + Right (Flipped)", color = red, scale = 1.1, level = 9, pulse = true },
+                { texture = "generictop_01", position = "Top + Bottom (Flipped)", color = red, scale = 1.1, level = 9, pulse = true, option = false },
+            },
+        }
+    );
+end
+
+local function useHolyShieldWarning()
+    local blue = { 64, 160, 255 };
+    SAO:CreateEffect(
+        "holy_shield_missing",
+        SAO.FOREVER,
+        holyShieldRanks[1],
+        "custom",
+        {
+            talent = shieldsworn,
+            custom = {
+                isActivated = SAO.JimmiedPaladin.isHolyShieldMissing,
+                events = {
+                    [{ "UNIT_AURA", "player" }] = refreshCustom,
+                    ["PLAYER_REGEN_DISABLED"] = function(bucket, state)
+                        state.inCombat = true;
+                        refreshCustom(bucket, state);
+                    end,
+                    ["PLAYER_REGEN_ENABLED"] = function(bucket, state)
+                        state.inCombat = false;
+                        refreshCustom(bucket, state);
+                    end,
+                    ["SPELL_UPDATE_COOLDOWN"] = refreshCustom,
+                    ["SPELLS_CHANGED"] = refreshCustom,
+                },
+            },
+            -- Larger arc pushed outside the regular alerts (outer), so both can show at once
+            overlay = { texture = "genericarc_02", position = "Left + Right (Flipped)", color = blue, scale = 1.35, outer = 0.55, level = 3, pulse = true },
         }
     );
 end
@@ -464,6 +619,8 @@ local function registerClass(self)
     useDivineCrusader(); -- T16 4pc
     usePrayForLight(); -- Titan Reforged: Wrath
     useUnsealedWrath();
+    useRighteousFuryWarning();
+    useHolyShieldWarning();
 
     -- Passive abilities
     useSupplication();
