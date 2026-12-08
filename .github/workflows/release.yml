@@ -43,9 +43,9 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           _script/package.sh "$VERSION"
-          zip="_release/SpellActivationOverlay-$VERSION-forever.zip"
-          unzip -p "$zip" SpellActivationOverlay/SpellActivationOverlay.toc | grep -q "^## Version: $VERSION" || { echo "::error::TOC version mismatch"; exit 1; }
-          unzip -l "$zip" | grep -q 'SpellActivationOverlay/classes/paladin.lua' || { echo "::error::zip lacks paladin.lua"; exit 1; }
+          zip="_release/jimmysao-$VERSION-forever.zip"
+          unzip -p "$zip" jimmysao/jimmysao.toc | grep -q "^## Version: $VERSION" || { echo "::error::TOC version mismatch"; exit 1; }
+          unzip -l "$zip" | grep -q 'jimmysao/classes/paladin.lua' || { echo "::error::zip lacks paladin.lua"; exit 1; }
           find _release/forever -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
 
       - name: Publish release
@@ -53,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "v$VERSION" "_release/SpellActivationOverlay-$VERSION-forever.zip" \
+          gh release create "v$VERSION" "_release/jimmysao-$VERSION-forever.zip" \
             --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes --latest
 
       - name: Verify the release downloads
@@ -62,6 +62,6 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p /tmp/verify
-          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p "SpellActivationOverlay-$VERSION-forever.zip" -D /tmp/verify
-          cmp "/tmp/verify/SpellActivationOverlay-$VERSION-forever.zip" "_release/SpellActivationOverlay-$VERSION-forever.zip"
-          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/SpellActivationOverlay-$VERSION-forever.zip" >> "$GITHUB_STEP_SUMMARY"
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p "jimmysao-$VERSION-forever.zip" -D /tmp/verify
+          cmp "/tmp/verify/jimmysao-$VERSION-forever.zip" "_release/jimmysao-$VERSION-forever.zip"
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/jimmysao-$VERSION-forever.zip" >> "$GITHUB_STEP_SUMMARY"

@@ -58,7 +58,7 @@ SAO.IsProject(SAO.WRATH_AND_ONWARD) -- Check expansion compatibility
 
 ### Build and tests
 - `bash tests/run.sh`: Lua syntax, TOC/XML file references, Paladin unit tests (`tests/test_paladin.lua`, stubbed WoW API), package build. Run it before every PR.
-- `_script/package.sh [version]`: builds `_release/SpellActivationOverlay-<version>-forever.zip` (Forever only, Linux `zip`).
+- `_script/package.sh [version]`: builds `_release/jimmysao-<version>-forever.zip` (addon folder `jimmysao`, TOC `jimmysao.toc`; asset paths must be `Interface/AddOns/jimmysao/...`) (Forever only, Linux `zip`).
 - CI (`.github/workflows/ci.yml`) runs the tests on PRs; `release.yml` releases every push to `main` as `vMAJOR.MINOR.PATCH` (MAJOR.MINOR from `VERSION`).
 
 ### Adding New Spell Effects

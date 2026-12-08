@@ -17,8 +17,8 @@ lua5.1 tests/test_paladin.lua || status=1
 
 echo "== Package build"
 _script/package.sh test >/dev/null || status=1
-unzip -l _release/SpellActivationOverlay-test-forever.zip | grep -q 'SpellActivationOverlay/classes/paladin.lua' || { echo "FAIL: zip lacks paladin.lua"; status=1; }
-unzip -p _release/SpellActivationOverlay-test-forever.zip SpellActivationOverlay/SpellActivationOverlay.toc | grep -q '^## Version: test' || { echo "FAIL: packaged TOC version"; status=1; }
+unzip -l _release/jimmysao-test-forever.zip | grep -q 'jimmysao/classes/paladin.lua' || { echo "FAIL: zip lacks paladin.lua"; status=1; }
+unzip -p _release/jimmysao-test-forever.zip jimmysao/jimmysao.toc | grep -q '^## Version: test' || { echo "FAIL: packaged TOC version"; status=1; }
 while IFS= read -r -d '' f; do
     luac5.1 -p "$f" || { echo "FAIL: packaged (minified) file does not parse: $f"; status=1; }
 done < <(find _release/forever -name '*.lua' -print0)

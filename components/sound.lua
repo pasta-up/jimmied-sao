@@ -17,7 +17,7 @@ local mustUseLocalSound = SAO.IsProject(
     SAO.FOREVER + SAO.RETAIL -- Flavors where SOUNDKIT.UI_POWER_AURA_GENERIC exists but the sound is inaudible
 )
 
-local localSound = "Interface\\AddOns\\SpellActivationOverlay\\sounds\\UI_PowerAura_Generic.ogg"
+local localSound = "Interface\\AddOns\\jimmysao\\sounds\\UI_PowerAura_Generic.ogg"
 local gameSound = SOUNDKIT.UI_POWER_AURA_GENERIC
 
 -- Play a Spell Alert sound effect

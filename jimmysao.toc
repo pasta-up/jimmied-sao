@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: |TInterface/Icons/Spell_Holy_AvengersShield:16:16:0:0:512:512:64:448:64:448|t SpellActivationOverlay |cffff8000jimmied|r |cff66bbffdev|r
-## Notes: Paladin-only SpellActivationOverlay fork for WoW Forever: Unsealed Wrath echoes, Righteous Fury and Holy Shield warnings.
+## Title: |TInterface/Icons/Spell_Holy_AvengersShield:16:16:0:0:512:512:64:448:64:448|t |cffff8000jimmysao|r |cff66bbffdev|r
+## Notes: jimmysao: Paladin-only SpellActivationOverlay fork for WoW Forever: Unsealed Wrath echoes, Righteous Fury and Holy Shield warnings.
 ## Notes-deDE: Zeigt Overlays und leuchtende Schaltflächen zur Verbesserung Ihres Gameplays an!
 ## Notes-frFR: Affiche des overlays et illumine des boutons pour améliorer votre expérience de jeu !
 ## Notes-esES: ¡Muestra overlays y resalta botones para mejorar su experiencia de juego!
@@ -25,7 +25,7 @@
 ## Author: Vinny/Ennvina; jimmied fork by pasta-up
 ## Version: dev
 ## SavedVariables: SpellActivationOverlayDB
-## IconTexture: Interface/AddOns/SpellActivationOverlay/textures/icon64
+## IconTexture: Interface/AddOns/jimmysao/textures/icon64
 ## X-SAO-Build: dev
 ## X-Website: https://github.com/pasta-up/jimmied-sao
 ## OptionalDeps: Blizzard_AuraContainer

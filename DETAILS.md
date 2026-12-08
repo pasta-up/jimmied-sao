@@ -56,6 +56,10 @@ The alert is a pulsing blue arc on both sides, scaled to 1.35 and pushed outward
 
 Spell IDs were checked on Wowhead's WoW Forever database in December 2026.
 
+## Addon folder
+
+The addon installs as `Interface\AddOns\jimmysao` (TOC `jimmysao.toc`). Every texture, mask and sound path in the code uses `Interface/AddOns/jimmysao/...`; `tests/check_files.py` fails on any leftover `AddOns/SpellActivationOverlay` path and on paths to files that don't exist. Internal names (`SpellActivationOverlay.lua`, the `SAO` table, `SpellActivationOverlayDB`, frame names) are unchanged so upstream code still merges. That also means it can't run next to the original addon.
+
 ## Removed from the original
 
 - All class modules except `classes/common.lua` and `classes/paladin.lua`, their option defaults and their settings migrations.
@@ -79,8 +83,8 @@ These are offline checks. They can't prove the alerts look right in game.
 
 ## Releases
 
-- `.github/workflows/ci.yml` runs the tests on every pull request and attaches the test build (`SpellActivationOverlay-test-forever`) to the run, so a PR can be tried in game before merging.
-- `.github/workflows/release.yml` runs on every push to `main` (a merged PR). Only if the tests pass, it builds `SpellActivationOverlay-<version>-forever.zip`, checks the zip (TOC version, Paladin file, minified Lua parses), publishes GitHub release `vMAJOR.MINOR.PATCH` marked as latest, then downloads the asset back to confirm it. The run summary has the download link.
+- `.github/workflows/ci.yml` runs the tests on every pull request and attaches the test build (`jimmysao-test-forever`) to the run, so a PR can be tried in game before merging.
+- `.github/workflows/release.yml` runs on every push to `main` (a merged PR). Only if the tests pass, it builds `jimmysao-<version>-forever.zip`, checks the zip (TOC version, Paladin file, minified Lua parses), publishes GitHub release `vMAJOR.MINOR.PATCH` marked as latest, then downloads the asset back to confirm it. The run summary has the download link.
 - `MAJOR.MINOR` comes from the `VERSION` file. `PATCH` is one more than the newest existing tag for that `MAJOR.MINOR`, starting at 0.
 - `_script/package.sh [version]` builds the same zip locally into `_release/`. It strips development-only code (`SAO:Trace`, `DEV_ONLY` blocks, `assertsafe`), minifies the Lua, sets the TOC version and build, and removes textures the Forever client already ships.
 

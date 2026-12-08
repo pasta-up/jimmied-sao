@@ -17,6 +17,8 @@ In the addon's Paladin options (`/sao`), every alert can be turned off, and each
 
 ## Install
 
-Download `SpellActivationOverlay-<version>-forever.zip` from [Releases](https://github.com/pasta-up/jimmied-sao/releases) and unzip it into `World of Warcraft\_forever_\Interface\AddOns\`. It installs as `SpellActivationOverlay` and replaces the original, so don't run both.
+Download `jimmysao-<version>-forever.zip` from [Releases](https://github.com/pasta-up/jimmied-sao/releases) and unzip it into `World of Warcraft\_forever_\Interface\AddOns\`. It installs as the `jimmysao` folder.
+
+Don't run it alongside the original SpellActivationOverlay: both use the same global names. Delete or disable the original (and any older `SpellActivationOverlay` copy of this fork). Settings are saved per addon folder, so moving from the old folder starts from defaults.
 
 Details: [DETAILS.md](DETAILS.md). Agent notes: [.github/agent-instructions.md](.github/agent-instructions.md).

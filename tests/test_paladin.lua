@@ -85,7 +85,7 @@ end })
 
 -- ---------- class files ----------
 local classFiles = {}
-for line in io.lines("SpellActivationOverlay.toc") do
+for line in io.lines("jimmysao.toc") do
     local f = line:match("^classes\\(.+)%.lua")
     if f then classFiles[#classFiles + 1] = f end
 end
