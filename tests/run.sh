@@ -7,7 +7,7 @@ status=0
 echo "== Lua syntax (luac5.1 -p)"
 while IFS= read -r -d '' f; do
     luac5.1 -p "$f" || status=1
-done < <(find . -name '*.lua' -not -path './.git/*' -not -path './_release/*' -print0)
+done < <(find . -name '*.lua' -not -name '_*' -not -path './.git/*' -not -path './_release/*' -print0) # _template.lua is a non-Lua placeholder, never loaded
 
 echo "== TOC and XML references"
 python3 tests/check_files.py || status=1

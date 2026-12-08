@@ -180,6 +180,7 @@ check(alert[20925] and alert[20925][0] == true, "Holy Shield warning enabled by 
 
 -- ---------- saved-variable migration of the old Unsealed Wrath [3] option ----------
 SAO.RegisterEventHandler = noop
+SAO.migratedOptions = noop
 load("options/db.lua")
 SpellActivationOverlayDB = {
     version = 30103, -- upstream 3.1.3
