@@ -25,8 +25,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install zip
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq zip
+      - name: Install Lua 5.1 and zip
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1 zip unzip
 
       - name: Next version
         id: version
@@ -38,8 +38,15 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Releasing $version"
 
-      - name: Build
-        run: _script/package.sh "${{ steps.version.outputs.version }}"
+      - name: Build and check the zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          _script/package.sh "$VERSION"
+          zip="_release/SpellActivationOverlay-$VERSION-forever.zip"
+          unzip -p "$zip" SpellActivationOverlay/SpellActivationOverlay.toc | grep -q "^## Version: $VERSION" || { echo "::error::TOC version mismatch"; exit 1; }
+          unzip -l "$zip" | grep -q 'SpellActivationOverlay/classes/paladin.lua' || { echo "::error::zip lacks paladin.lua"; exit 1; }
+          find _release/forever -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
 
       - name: Publish release
         env:
@@ -47,4 +54,14 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           gh release create "v$VERSION" "_release/SpellActivationOverlay-$VERSION-forever.zip" \
-            --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+            --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes --latest
+
+      - name: Verify the release downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p /tmp/verify
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p "SpellActivationOverlay-$VERSION-forever.zip" -D /tmp/verify
+          cmp "/tmp/verify/SpellActivationOverlay-$VERSION-forever.zip" "_release/SpellActivationOverlay-$VERSION-forever.zip"
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/SpellActivationOverlay-$VERSION-forever.zip" >> "$GITHUB_STEP_SUMMARY"

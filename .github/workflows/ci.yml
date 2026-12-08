@@ -18,3 +18,9 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1 zip unzip
       - name: Run checks
         run: bash tests/run.sh
+      - name: Upload test build # downloadable from the run page; TOC version "test"
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpellActivationOverlay-test-forever
+          path: _release/SpellActivationOverlay-test-forever.zip
+          if-no-files-found: error

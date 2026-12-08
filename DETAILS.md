@@ -79,8 +79,8 @@ These are offline checks. They can't prove the alerts look right in game.
 
 ## Releases
 
-- `.github/workflows/ci.yml` runs the tests on every pull request.
-- `.github/workflows/release.yml` runs on every push to `main` (a merged PR). It runs the tests, then publishes GitHub release `vMAJOR.MINOR.PATCH` with `SpellActivationOverlay-<version>-forever.zip`.
+- `.github/workflows/ci.yml` runs the tests on every pull request and attaches the test build (`SpellActivationOverlay-test-forever`) to the run, so a PR can be tried in game before merging.
+- `.github/workflows/release.yml` runs on every push to `main` (a merged PR). Only if the tests pass, it builds `SpellActivationOverlay-<version>-forever.zip`, checks the zip (TOC version, Paladin file, minified Lua parses), publishes GitHub release `vMAJOR.MINOR.PATCH` marked as latest, then downloads the asset back to confirm it. The run summary has the download link.
 - `MAJOR.MINOR` comes from the `VERSION` file. `PATCH` is one more than the newest existing tag for that `MAJOR.MINOR`, starting at 0.
 - `_script/package.sh [version]` builds the same zip locally into `_release/`. It strips development-only code (`SAO:Trace`, `DEV_ONLY` blocks, `assertsafe`), minifies the Lua, sets the TOC version and build, and removes textures the Forever client already ships.
 
