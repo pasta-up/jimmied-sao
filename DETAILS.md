@@ -12,13 +12,15 @@ Unsealed Wrath stores echoes of your Seal (buffs "Echo of Command", "Echo of Rig
 
 | Echoes | Alert |
 | --- | --- |
-| 1 | Top (Denounce texture), steady |
-| 2 | Both sides (Art of War texture), steady |
-| 3 | Top and both sides, pulsing |
+| 1 or 2 | Top bar (Denounce texture). Never pulses, no sound. It shrinks as the echo buff's 15-second timer runs down. |
+| 3 | Top bar, plus both sides (Art of War texture) pop up, with one short, quiet sound (`SOUNDKIT.MAP_PING`). Nothing pulses. |
 
-The alert only appears with the Unsealed Wrath talent (1310735). A single option in `/sao` turns all three on or off (option index 0, "any stacks").
-
-The original stored this option at index 3. A settings migration (`3.1.5` in `options/db.lua`) moves an existing `[3]` value to `[0]` and deletes `[3]`, so a choice made in the original addon carries over.
+- **Colors:** Echo of Command (1311703) is tinted red. Every other echo (Fury 1311701, Righteousness 1311704, Justice 1311705, Light 1328198, Wisdom 1328206) is yellow. The textures are desaturated first, so the tint is clean.
+- **Two options:** red and yellow are separate effects, so `/sao` shows two options: Echo of Command, and Echo of Fury (which stands for all the other echoes). Each covers 1 to 3 echoes (option index 0) and is on by default.
+- **Talent:** the alerts only appear with the Unsealed Wrath talent (1310735).
+- **Shrinking:** this uses the addon's global visual countdown setting (`/sao`, on by default). With it off, the bar stays full size.
+- **Sound:** it plays once each time you reach 3 echoes, from a small event watcher in `classes/paladin.lua`, not from SAO's pulse sound. It's skipped when the addon's sound setting is off or that echo's option is disabled.
+- **Settings migration:** the original stored the Echo of Command option at index 3. Migration `3.1.5` in `options/db.lua` moves an existing `[3]` value to `[0]` and deletes `[3]`, so a choice made in the original carries over.
 
 ### Righteous Fury missing
 
@@ -56,7 +58,7 @@ Shared components (`components/`, `variables/`, `options/`) are unchanged, so up
 
 1. `luac5.1 -p` on every Lua file (syntax).
 2. `tests/check_files.py`: every file the TOC or an XML `Script`/`Include` names exists, every XML file parses, and every Lua file in `classes/`, `components/`, `options/` and `variables/` is loaded by the TOC.
-3. `tests/test_paladin.lua`: loads the real `project.lua`, class files, defaults and `db.lua` against stubbed WoW APIs, then checks that only the Paladin is registered, the Unsealed Wrath overlays per echo count, both warning conditions (including the cooldown timer), the option defaults and the `[3]` to `[0]` migration.
+3. `tests/test_paladin.lua`: loads the real `project.lua`, class files, defaults and `db.lua` against stubbed WoW APIs, then checks that only the Paladin is registered, the Unsealed Wrath overlays (top bar at 1-3 echoes, sides at 3, nothing pulsing, red vs yellow), the 3-echo sound rules, both warning conditions (including the cooldown timer), the option defaults and the `[3]` to `[0]` migration.
 4. A package build, then a syntax check of the minified Lua in the zip.
 
 These are offline checks. They can't prove the alerts look right in game.

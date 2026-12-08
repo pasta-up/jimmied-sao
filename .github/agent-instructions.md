@@ -14,7 +14,7 @@ This is a **personal fork** of SpellActivationOverlay (SAO), kept for one player
 
 These are the reason the fork exists. Keep them working, and keep `tests/test_paladin.lua` covering them.
 
-1. **Unsealed Wrath echoes** (talent 1310735; buffs Echo of Command 1311703 and its aka list): 1 echo = top alert, 2 = both sides, 3 = top + both sides, pulsing. Only with the talent and with its option enabled; one option (index 0) controls all three.
+1. **Unsealed Wrath echoes** (talent 1310735): any echoes = steady top bar that shrinks with the echo timer, never pulses, no sound. 3 echoes = sides pop up too, plus one short quiet sound (own `PlaySound`, not SAO pulse). Echo of Command (1311703) red, all other echoes (1311701 + aka) yellow, each its own option (index 0). Only with the talent and the option enabled.
 2. **Righteous Fury missing** (25780): aggressive red flash while the Shieldsworn talent (1328544) is taken and Righteous Fury is off. Shieldsworn means "Protection spec".
 3. **Holy Shield missing** (ranks 20925, 20927, 20928): blue-ish flash while Shieldsworn is taken, in combat, no Holy Shield buff, and Holy Shield is off cooldown (the 1.5 s GCD doesn't count). It must be drawn as a larger arc outside the normal alerts (`scale` > 1, `outer` > 0) so it can show alongside other procs.
 4. Each alert has its own on/off option in `/sao`, enabled by default (`options/defaults.lua`).

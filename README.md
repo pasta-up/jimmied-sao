@@ -6,7 +6,7 @@ A personal, **Paladin-only** fork of [SpellActivationOverlay](https://github.com
 
 ## What's different from the original
 
-- **Unsealed Wrath echoes:** 1 echo flashes at the top, 2 echoes flash on both sides, 3 echoes flash top and both sides (pulsing). Needs the Unsealed Wrath talent and its option enabled.
+- **Unsealed Wrath echoes:** with any echoes, a steady top bar shrinks with the echo timer (no sound, no flashing). At 3 echoes both sides pop up too, with a short, quiet sound. Echo of Command is red, every other echo yellow. Needs the Unsealed Wrath talent and the option enabled.
 - **Righteous Fury missing:** aggressive red flash on all four screen edges while you have the Shieldsworn talent and Righteous Fury is off.
 - **Holy Shield missing:** blue flash in a larger, outer arc while you have Shieldsworn, are in combat, Holy Shield is down and it's off cooldown. It sits outside the normal alerts, so both can show at once.
 - Every other class is removed. Paladin effects from the original are unchanged.

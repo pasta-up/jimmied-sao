@@ -71,6 +71,10 @@ function SAO:CreateEffect(name, project, spellID, class, props)
 end
 function SAO:HashNameFromStacks(n) return "aura_stacks=" .. tostring(n) end
 function SAO:HasPlayerAuraBySpellID(id) return playerAuras[id] == true end
+local auraStacks, discarded, soundsPlayed = {}, {}, {}
+function SAO:GetPlayerAuraStacksBySpellID(id) return auraStacks[id] end
+function SAO:IsOverlayDiscardedByOption(id) return discarded[id] == true end
+function PlaySound(kit, channel) soundsPlayed[#soundsPlayed + 1] = { kit = kit, channel = channel } end
 function SAO:IsSpellLearned(id) return knownSpells[id] == true end
 local noop = function() end
 SAO.VariableHelpers = { custom = setmetatable({}, { __index = function() return function() return {} end end }) }
@@ -96,23 +100,62 @@ check(#classNames == 1 and classNames[1] == "PALADIN", "only PALADIN should be r
 SAO.Class.PALADIN.Register(SAO)
 
 -- ---------- Unsealed Wrath ----------
-local uw = effects["unsealed_wrath"]
-check(uw ~= nil, "unsealed_wrath effect should exist on Forever")
-if uw then
-    check(uw.props.talent == 1310735, "unsealed_wrath should require the Unsealed Wrath talent")
-    check(uw.props.overlay == nil, "unsealed_wrath should use the overlays list, not a single overlay")
+local function checkEchoEffect(name, spellID, wantRed)
+    local e = effects[name]
+    check(e ~= nil, name .. " effect should exist on Forever")
+    if not e then return end
+    check(e.spellID == spellID, name .. " should be keyed on spell " .. spellID)
+    check(e.props.talent == 1310735, name .. " should require the Unsealed Wrath talent")
     local byStacks, optionCount = {}, 0
-    for _, o in ipairs(uw.props.overlays or {}) do
+    for _, o in ipairs(e.props.overlays or {}) do
         byStacks[o.stacks] = byStacks[o.stacks] or {}
         byStacks[o.stacks][o.position] = o
         if o.option ~= false then optionCount = optionCount + 1 end
+        check(o.pulse == false, name .. ": no overlay may pulse (stacks " .. o.stacks .. ", " .. o.position .. ")")
+        local c = o.color or {}
+        if wantRed then
+            check(c[1] == 255 and c[2] < 100 and c[3] < 100, name .. ": should be red")
+        else
+            check(c[1] > 200 and c[2] > 180 and c[3] < 120, name .. ": should be yellow")
+        end
     end
-    check(byStacks[1] and byStacks[1]["Top"] and not byStacks[1]["Left + Right (Flipped)"], "1 echo: top only")
-    check(byStacks[2] and byStacks[2]["Left + Right (Flipped)"] and not byStacks[2]["Top"], "2 echoes: both sides only")
-    check(byStacks[3] and byStacks[3]["Top"] and byStacks[3]["Left + Right (Flipped)"], "3 echoes: top and both sides")
-    check(byStacks[3] and byStacks[3]["Top"].pulse == true and byStacks[3]["Left + Right (Flipped)"].pulse == true, "3 echoes should pulse")
-    check(optionCount == 1, "unsealed_wrath should expose exactly one option, got " .. optionCount)
+    for n = 1, 3 do
+        check(byStacks[n] and byStacks[n]["Top"], name .. ": top bar at " .. n .. " echo(es)")
+    end
+    check(not (byStacks[1] or {})["Left + Right (Flipped)"] and not (byStacks[2] or {})["Left + Right (Flipped)"], name .. ": no sides below 3 echoes")
+    check(byStacks[3] and byStacks[3]["Left + Right (Flipped)"], name .. ": sides at 3 echoes")
+    check(optionCount == 1, name .. " should expose exactly one option, got " .. optionCount)
 end
+checkEchoEffect("unsealed_wrath_command", 1311703, true)
+checkEchoEffect("unsealed_wrath", 1311701, false)
+check(#(effects["unsealed_wrath"] and effects["unsealed_wrath"].props.aka or {}) == 4, "other echoes should list the 4 remaining echo buffs as aka")
+
+-- 3-echo sound: once when reaching 3, only with sound on and the option enabled
+local onEchoes = SAO.JimmiedPaladin.onEchoesChanged
+SpellActivationOverlayDB = { alert = { sound = 1 } }
+local st = {}
+auraStacks = { [1311703] = 2 }
+check(onEchoes(st) == false, "2 echoes -> no sound")
+auraStacks = { [1311703] = 3 }
+check(onEchoes(st) == true and #soundsPlayed == 1, "reaching 3 echoes -> one sound")
+check(onEchoes(st) == false and #soundsPlayed == 1, "staying at 3 echoes -> no repeat")
+auraStacks = {}
+onEchoes(st)
+auraStacks = { [1328198] = 3 }
+check(onEchoes(st) == true, "3 echoes of another seal after a reset -> sound")
+auraStacks = {}
+onEchoes(st)
+discarded = { [1311701] = true }
+auraStacks = { [1311704] = 3 }
+check(onEchoes(st) == false, "option disabled -> no sound")
+discarded = {}
+auraStacks = {}
+onEchoes(st)
+SpellActivationOverlayDB = { alert = { sound = 0 } }
+auraStacks = { [1311703] = 3 }
+check(onEchoes(st) == false, "global sound off -> no sound")
+auraStacks = {}
+SpellActivationOverlayDB = nil
 
 -- ---------- Righteous Fury missing ----------
 local rf = effects["righteous_fury_missing"]
@@ -174,7 +217,8 @@ local defClasses = {}
 for k in pairs(SAO.defaults.classes) do defClasses[#defClasses + 1] = k end
 check(#defClasses == 1 and defClasses[1] == "PALADIN", "defaults should only hold PALADIN, got: " .. table.concat(defClasses, ", "))
 local alert = SAO.defaults.classes.PALADIN.alert
-check(alert[1311703] and alert[1311703][0] == true and alert[1311703][3] == nil, "Unsealed Wrath default: single option [0] = true")
+check(alert[1311703] and alert[1311703][0] == true and alert[1311703][3] == nil, "Echo of Command default: single option [0] = true")
+check(alert[1311701] and alert[1311701][0] == true, "other echoes default: option [0] = true")
 check(alert[25780] and alert[25780][0] == true, "Righteous Fury warning enabled by default")
 check(alert[20925] and alert[20925][0] == true, "Holy Shield warning enabled by default")
 

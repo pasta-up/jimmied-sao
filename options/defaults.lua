@@ -39,7 +39,10 @@ SAO.defaults = {
                 [1299796] = { -- Insight (Forever)
                     [0] = true,
                 },
-                [1311703] = { -- Echo of Command (Forever) representing Unsealed Wrath (1-3 echoes)
+                [1311701] = { -- Unsealed Wrath echoes other than Command (Forever), represented by Echo of Fury (jimmied)
+                    [0] = true,
+                },
+                [1311703] = { -- Unsealed Wrath: Echo of Command (Forever)
                     [0] = true,
                 },
                 [25780] = { -- Righteous Fury missing while Shieldsworn (jimmied)

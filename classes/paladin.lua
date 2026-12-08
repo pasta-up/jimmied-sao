@@ -378,34 +378,103 @@ local function useArtOfWar()
     end
 end
 
-local function useUnsealedWrath()
+--[[
+    jimmied-sao: Unsealed Wrath echoes. Details: DETAILS.md
+    - Any echoes: top bar that never pulses and shrinks with the echo buff's timer (global visual countdown option).
+    - 3 echoes: both sides pop up as well, with a short quiet sound (no pulsing).
+    - Echo of Command is tinted red, every other echo yellow; each has its own option.
+]]
+local unsealedWrathTalent = 1310735;
+local echoOfCommand = 1311703;
+local otherEchoes = {
+    1311701, -- Echo of Fury (represents the other echoes)
+    1311704, -- Echo of Righteousness
+    1311705, -- Echo of Justice
+    1328198, -- Echo of Light
+    1328206, -- Echo of Wisdom
+};
+local echoMaxStacksSoundKit = SOUNDKIT and SOUNDKIT.MAP_PING or 3175; -- Short, soft ping
+
+local function createUnsealedWrathEffect(name, spellID, aka, color)
+    local base = { texture = "denounce", position = "Top", color = color, desaturate = true, pulse = false };
+    local sides = { texture = "art_of_war", position = "Left + Right (Flipped)", color = color, desaturate = true, pulse = false };
+    local function at(stacks, template, option)
+        local overlay = { stacks = stacks, option = option or false };
+        for k, v in pairs(template) do overlay[k] = v; end
+        return overlay;
+    end
     SAO:CreateEffect(
-        "unsealed_wrath",
+        name,
         SAO.FOREVER,
-        1311703, -- Echo of Command
+        spellID,
         "aura",
         {
-            aka = {
-                1311701, -- Echo of Fury
-                1311704, -- Echo of Righteousness
-                1311705, -- Echo of Justice
-                1328198, -- Echo of Light
-                1328206, -- Echo of Wisdom
-            },
-            talent = 1310735, -- Unsealed Wrath
-            -- jimmied-sao: 1 echo = top, 2 echoes = both sides, 3 echoes = top + both sides (pulsing)
-            -- One option (index 0, any stacks) controls all three; see DETAILS.md
+            aka = aka,
+            talent = unsealedWrathTalent,
             overlays = {
-                { stacks = 1, texture = "denounce", position = "Top", pulse = false, option = false },
-                { stacks = 2, texture = "art_of_war", position = "Left + Right (Flipped)", pulse = false, option = false },
-                { stacks = 3, texture = "art_of_war", position = "Left + Right (Flipped)", pulse = true, option = false },
-                { stacks = 3, texture = "denounce", position = "Top", pulse = true, option = {
+                at(1, base),
+                at(2, base),
+                at(3, sides),
+                at(3, base, {
                     setupHash = SAO:HashNameFromStacks(0),
                     testHash = { SAO:HashNameFromStacks(1), SAO:HashNameFromStacks(2), SAO:HashNameFromStacks(3) },
-                } },
+                }),
             },
         }
     );
+end
+
+-- Highest echo stack count on the player, and the effect spell ID that represents it
+local function currentEchoes()
+    local stacks = SAO:GetPlayerAuraStacksBySpellID(echoOfCommand);
+    if stacks and stacks > 0 then
+        return stacks, echoOfCommand;
+    end
+    for _, spellID in ipairs(otherEchoes) do
+        stacks = SAO:GetPlayerAuraStacksBySpellID(spellID);
+        if stacks and stacks > 0 then
+            return stacks, otherEchoes[1];
+        end
+    end
+    return 0, nil;
+end
+
+local function onEchoesChanged(state)
+    local stacks, effectSpellID = currentEchoes();
+    local previous = state.lastStacks or 0;
+    state.lastStacks = stacks;
+    if stacks < 3 or previous >= 3 then
+        return false;
+    end
+    local db = SpellActivationOverlayDB;
+    local soundOn = db and db.alert and type(db.alert.sound) == 'number' and db.alert.sound > 0;
+    if not soundOn or SAO:IsOverlayDiscardedByOption(effectSpellID, 0, 0) then
+        return false;
+    end
+    PlaySound(echoMaxStacksSoundKit, "SFX");
+    return true;
+end
+
+local function useUnsealedWrath()
+    createUnsealedWrathEffect("unsealed_wrath_command", echoOfCommand, nil, { 255, 64, 48 });
+    createUnsealedWrathEffect("unsealed_wrath", otherEchoes[1], { otherEchoes[2], otherEchoes[3], otherEchoes[4], otherEchoes[5] }, { 255, 215, 64 });
+
+    if SAO.IsForever() and not SAO.JimmiedEchoSoundFrame then
+        local state = {};
+        local frame = CreateFrame("Frame");
+        frame:RegisterEvent("PLAYER_ENTERING_WORLD");
+        if frame.RegisterUnitEvent then
+            frame:RegisterUnitEvent("UNIT_AURA", "player");
+        else
+            frame:RegisterEvent("UNIT_AURA");
+        end
+        frame:SetScript("OnEvent", function(_, event, unit)
+            if event ~= "UNIT_AURA" or unit == "player" then
+                onEchoesChanged(state);
+            end
+        end);
+        SAO.JimmiedEchoSoundFrame = frame;
+    end
 end
 
 --[[
@@ -460,6 +529,9 @@ local function refreshCustom(bucket, state)
 end
 
 SAO.JimmiedPaladin = {
+    onEchoesChanged = onEchoesChanged,
+    echoOfCommand = echoOfCommand,
+    otherEchoes = otherEchoes,
     righteousFury = righteousFury,
     holyShieldRanks = holyShieldRanks,
     shieldsworn = shieldsworn,
