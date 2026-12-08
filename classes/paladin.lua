@@ -20,6 +20,28 @@ local templarsVerdict = 85256;
 local wordOfGlory = 85673;
 local zealotry = 85696;
 
+--[[
+    jimmied-sao: per-alert sound toggle. The alert's option stores "sound" or "silent" (a dropdown next to its
+    checkbox in /sao) instead of true; the overlay's 'sound' function reads it when the alert shows. See DETAILS.md.
+]]
+local soundVariantValues = {
+    { value = "sound", text = "With sound", width = 10 },
+    { value = "silent", text = "Silent", width = 6 },
+};
+
+local function soundOption(spellID, optionIndex, option)
+    option = option or {};
+    option.variants = SAO:CreateStringVariants("alert", spellID, optionIndex, soundVariantValues);
+    return option;
+end
+
+local function soundIsOn(spellID, optionIndex)
+    return function()
+        local options = SAO:GetOverlayOptions(spellID);
+        return type(options) == 'table' and options[optionIndex] == "sound";
+    end
+end
+
 local handlerTruncateTo3HolyPower = {
     [SAO.MOP_AND_ONWARD] = {
         onAboutToApplyHash = function(hashCalculator)
@@ -76,7 +98,17 @@ local function useHammerOfWrath()
             "how",
             SAO.ALL_PROJECTS - SAO.MOP_AND_ONWARD, -- Already glowing natively by the game client in Mists of Pandaria and onward
             how,
-            "counter"
+            "counter",
+            {
+                -- jimmied-sao (Forever): steady white bar at the top while Hammer of Wrath is usable and off cooldown,
+                -- above the Unsealed Wrath top bar (outer); silent unless its option says "With sound"
+                overlay = SAO.IsForever() and {
+                    texture = "generictop_01", position = "Top", color = { 255, 255, 255 }, desaturate = true,
+                    scale = 0.9, outer = 0.45, pulse = false,
+                    sound = soundIsOn(how, 0),
+                    option = soundOption(how, 0),
+                } or nil,
+            }
         );
     end
 end
@@ -393,11 +425,13 @@ local otherEchoes = {
     1328198, -- Echo of Light
     1328206, -- Echo of Wisdom
 };
-local echoMaxStacksSoundKit = SOUNDKIT and SOUNDKIT.MAP_PING or 3175; -- Short, soft ping
+local echoSoundKit = SOUNDKIT and SOUNDKIT.MAP_PING or 3175; -- Short, soft ping
 
+-- One option per stage: [1] = 1 echo, [2] = 2 echoes, [3] = 3 echoes ("sound"/"silent"); see DETAILS.md
 local function createUnsealedWrathEffect(name, spellID, aka, color)
-    local base = { texture = "denounce", position = "Top", color = color, desaturate = true, pulse = false };
-    local sides = { texture = "art_of_war", position = "Left + Right (Flipped)", color = color, desaturate = true, pulse = false };
+    local base = { texture = "denounce", position = "Top", color = color, desaturate = true, pulse = false, sound = false };
+    local sides = { texture = "art_of_war", position = "Left + Right (Flipped)", color = color, desaturate = true, pulse = false,
+                    sound = soundIsOn(spellID, 3), soundKit = echoSoundKit };
     local function at(stacks, template, option)
         local overlay = { stacks = stacks, option = option or false };
         for k, v in pairs(template) do overlay[k] = v; end
@@ -412,69 +446,18 @@ local function createUnsealedWrathEffect(name, spellID, aka, color)
             aka = aka,
             talent = unsealedWrathTalent,
             overlays = {
-                at(1, base),
-                at(2, base),
+                at(1, base, { setupHash = SAO:HashNameFromStacks(1) }),
+                at(2, base, { setupHash = SAO:HashNameFromStacks(2) }),
                 at(3, sides),
-                at(3, base, {
-                    setupHash = SAO:HashNameFromStacks(0),
-                    testHash = { SAO:HashNameFromStacks(1), SAO:HashNameFromStacks(2), SAO:HashNameFromStacks(3) },
-                }),
+                at(3, base, soundOption(spellID, 3, { setupHash = SAO:HashNameFromStacks(3) })),
             },
         }
     );
 end
 
--- Highest echo stack count on the player, and the effect spell ID that represents it
-local function currentEchoes()
-    local stacks = SAO:GetPlayerAuraStacksBySpellID(echoOfCommand);
-    if stacks and stacks > 0 then
-        return stacks, echoOfCommand;
-    end
-    for _, spellID in ipairs(otherEchoes) do
-        stacks = SAO:GetPlayerAuraStacksBySpellID(spellID);
-        if stacks and stacks > 0 then
-            return stacks, otherEchoes[1];
-        end
-    end
-    return 0, nil;
-end
-
-local function onEchoesChanged(state)
-    local stacks, effectSpellID = currentEchoes();
-    local previous = state.lastStacks or 0;
-    state.lastStacks = stacks;
-    if stacks < 3 or previous >= 3 then
-        return false;
-    end
-    local db = SpellActivationOverlayDB;
-    local soundOn = db and db.alert and type(db.alert.sound) == 'number' and db.alert.sound > 0;
-    if not soundOn or SAO:IsOverlayDiscardedByOption(effectSpellID, 0, 0) then
-        return false;
-    end
-    PlaySound(echoMaxStacksSoundKit, "SFX");
-    return true;
-end
-
 local function useUnsealedWrath()
     createUnsealedWrathEffect("unsealed_wrath_command", echoOfCommand, nil, { 255, 64, 48 });
     createUnsealedWrathEffect("unsealed_wrath", otherEchoes[1], { otherEchoes[2], otherEchoes[3], otherEchoes[4], otherEchoes[5] }, { 255, 215, 64 });
-
-    if SAO.IsForever() and not SAO.JimmiedEchoSoundFrame then
-        local state = {};
-        local frame = CreateFrame("Frame");
-        frame:RegisterEvent("PLAYER_ENTERING_WORLD");
-        if frame.RegisterUnitEvent then
-            frame:RegisterUnitEvent("UNIT_AURA", "player");
-        else
-            frame:RegisterEvent("UNIT_AURA");
-        end
-        frame:SetScript("OnEvent", function(_, event, unit)
-            if event ~= "UNIT_AURA" or unit == "player" then
-                onEchoesChanged(state);
-            end
-        end);
-        SAO.JimmiedEchoSoundFrame = frame;
-    end
 end
 
 --[[
@@ -529,7 +512,7 @@ local function refreshCustom(bucket, state)
 end
 
 SAO.JimmiedPaladin = {
-    onEchoesChanged = onEchoesChanged,
+    soundIsOn = soundIsOn,
     echoOfCommand = echoOfCommand,
     otherEchoes = otherEchoes,
     righteousFury = righteousFury,
@@ -587,8 +570,10 @@ local function useRighteousFuryWarning()
                 },
             },
             overlays = {
-                { texture = "genericarc_05", position = "Left + Right (Flipped)", color = red, scale = 1.1, level = 9, pulse = true },
-                { texture = "generictop_01", position = "Top + Bottom (Flipped)", color = red, scale = 1.1, level = 9, pulse = true, option = false },
+                { texture = "genericarc_05", position = "Left + Right (Flipped)", color = red, scale = 1.1, level = 9, pulse = true,
+                  sound = soundIsOn(righteousFury, 0), option = soundOption(righteousFury, 0) },
+                { texture = "generictop_01", position = "Top + Bottom (Flipped)", color = red, scale = 1.1, level = 9, pulse = true,
+                  sound = soundIsOn(righteousFury, 0), option = false },
             },
         }
     );
@@ -620,7 +605,8 @@ local function useHolyShieldWarning()
                 },
             },
             -- Larger arc pushed outside the regular alerts (outer), so both can show at once
-            overlay = { texture = "genericarc_02", position = "Left + Right (Flipped)", color = blue, scale = 1.35, outer = 0.55, level = 3, pulse = true },
+            overlay = { texture = "genericarc_02", position = "Left + Right (Flipped)", color = blue, scale = 1.35, outer = 0.55, level = 3, pulse = true,
+                        sound = soundIsOn(holyShieldRanks[1], 0), option = soundOption(holyShieldRanks[1], 0) },
         }
     );
 end

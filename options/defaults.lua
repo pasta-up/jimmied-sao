@@ -40,16 +40,23 @@ SAO.defaults = {
                     [0] = true,
                 },
                 [1311701] = { -- Unsealed Wrath echoes other than Command (Forever), represented by Echo of Fury (jimmied)
-                    [0] = true,
+                    [1] = true,    -- 1 echo
+                    [2] = true,    -- 2 echoes
+                    [3] = "sound", -- 3 echoes ("sound" or "silent")
                 },
                 [1311703] = { -- Unsealed Wrath: Echo of Command (Forever)
-                    [0] = true,
+                    [1] = true,
+                    [2] = true,
+                    [3] = "sound",
+                },
+                [24275] = { -- Hammer of Wrath usable (Forever, jimmied)
+                    [0] = "silent",
                 },
                 [25780] = { -- Righteous Fury missing while Shieldsworn (jimmied)
-                    [0] = true,
+                    [0] = "sound", -- "sound" or "silent"
                 },
                 [20925] = { -- Holy Shield missing in combat while Shieldsworn (jimmied)
-                    [0] = true,
+                    [0] = "sound",
                 },
                 [1323419] = { -- Revelation (Forever)
                     [0] = true,

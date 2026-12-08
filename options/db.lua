@@ -70,13 +70,11 @@ local migrations = {
     end},
 
     {"3.1.5", function(db)
-        -- jimmied-sao: Unsealed Wrath shows an alert at 1, 2 and 3 echoes behind a single option (index 0).
-        -- Drop the upstream per-stack option [3], otherwise it would override that single option at 3 echoes.
+        -- jimmied-sao: the Echo of Command [3] option (3 echoes) now picks "sound" or "silent" instead of true.
         local paladin = db.classes and db.classes["PALADIN"];
-        local unsealedWrath = paladin and paladin.alert and paladin.alert[1311703];
-        if type(unsealedWrath) == "table" and type(unsealedWrath[3]) ~= "nil" then
-            unsealedWrath[0] = unsealedWrath[3]; -- Keep the player's choice (defaults were merged before migrations)
-            unsealedWrath[3] = nil;
+        local echoOfCommand = paladin and paladin.alert and paladin.alert[1311703];
+        if type(echoOfCommand) == "table" and echoOfCommand[3] == true then
+            echoOfCommand[3] = "sound";
         end
     end},
 }

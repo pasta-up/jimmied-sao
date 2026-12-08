@@ -14,9 +14,11 @@ This is a **personal fork** of SpellActivationOverlay (SAO), kept for one player
 
 These are the reason the fork exists. Keep them working, and keep `tests/test_paladin.lua` covering them.
 
-1. **Unsealed Wrath echoes** (talent 1310735): any echoes = steady top bar that shrinks with the echo timer, never pulses, no sound. 3 echoes = sides pop up too, plus one short quiet sound (own `PlaySound`, not SAO pulse). Echo of Command (1311703) red, all other echoes (1311701 + aka) yellow, each its own option (index 0). Only with the talent and the option enabled.
+1. **Unsealed Wrath echoes** (talent 1310735): any echoes = steady top bar that shrinks with the echo timer, never pulses, no sound. 3 echoes = sides pop up too, plus one short quiet sound (overlay `soundKit`, not SAO pulse). Echo of Command (1311703) red, all other echoes (1311701 + aka) yellow. Each effect has one option per stage (index 1, 2, 3); stage 3 has the sound dropdown. Only with the talent.
 2. **Righteous Fury missing** (25780): aggressive red flash while the Shieldsworn talent (1328544) is taken and Righteous Fury is off. Shieldsworn means "Protection spec".
 3. **Holy Shield missing** (ranks 20925, 20927, 20928): blue-ish flash while Shieldsworn is taken, in combat, no Holy Shield buff, and Holy Shield is off cooldown (the 1.5 s GCD doesn't count). It must be drawn as a larger arc outside the normal alerts (`scale` > 1, `outer` > 0) so it can show alongside other procs.
+4. **Hammer of Wrath usable** (24275): steady white top bar while usable and off cooldown, above the echo bar (`outer`). No sound by default.
+5. **Sound toggles:** every alert above has an in-game "With sound" / "Silent" dropdown (string variants; option value `"sound"`/`"silent"`), wired through the per-overlay `sound` (bool or function) and `soundKit` properties added to the shared code.
 4. Each alert has its own on/off option in `/sao`, enabled by default (`options/defaults.lua`).
 
 Upstream Paladin effects stay as they are unless the owner asks.

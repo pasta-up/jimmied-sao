@@ -12,19 +12,32 @@ Unsealed Wrath stores echoes of your Seal (buffs "Echo of Command", "Echo of Rig
 
 | Echoes | Alert |
 | --- | --- |
-| 1 or 2 | Top bar (Denounce texture). Never pulses, no sound. It shrinks as the echo buff's 15-second timer runs down. |
-| 3 | Top bar, plus both sides (Art of War texture) pop up, with one short, quiet sound (`SOUNDKIT.MAP_PING`). Nothing pulses. |
+| 1 or 2 | Top bar (Denounce texture). Never pulses, never plays a sound. It shrinks as the echo buff's 15-second timer runs down. |
+| 3 | Top bar, plus both sides (Art of War texture) pop up, with one short, quiet sound (`SOUNDKIT.MAP_PING`) if the stage-3 dropdown says "With sound". Nothing pulses. |
 
 - **Colors:** Echo of Command (1311703) is tinted red. Every other echo (Fury 1311701, Righteousness 1311704, Justice 1311705, Light 1328198, Wisdom 1328206) is yellow. The textures are desaturated first, so the tint is clean.
-- **Two options:** red and yellow are separate effects, so `/sao` shows two options: Echo of Command, and Echo of Fury (which stands for all the other echoes). Each covers 1 to 3 echoes (option index 0) and is on by default.
+- **Stage options:** red and yellow are separate effects. Each has three options in `/sao`, one per stage (index 1, 2 and 3 echoes), all on by default. Turning a stage off hides everything at that echo count. The stage-3 option has a **With sound / Silent** dropdown (default: with sound). Echo of Fury's options stand for all the non-Command echoes.
 - **Talent:** the alerts only appear with the Unsealed Wrath talent (1310735).
 - **Shrinking:** this uses the addon's global visual countdown setting (`/sao`, on by default). With it off, the bar stays full size.
-- **Sound:** it plays once each time you reach 3 echoes, from a small event watcher in `classes/paladin.lua`, not from SAO's pulse sound. It's skipped when the addon's sound setting is off or that echo's option is disabled.
-- **Settings migration:** the original stored the Echo of Command option at index 3. Migration `3.1.5` in `options/db.lua` moves an existing `[3]` value to `[0]` and deletes `[3]`, so a choice made in the original carries over.
+- **Sound:** played by the sides overlay when it appears, through the per-overlay sound support described below. It's skipped when the addon's global sound setting is off.
+- **Settings migration:** the original stored the Echo of Command option at index 3 as `true`/`false`. Migration `3.1.5` in `options/db.lua` turns `true` into `"sound"`, so an enabled option keeps working; `false` stays off.
+
+### Hammer of Wrath usable
+
+A steady white bar at the top (`generictop_01`, desaturated, white) while Hammer of Wrath (24275) is usable and off cooldown, using the original's "counter" effect. It never pulses. `outer = 0.45` draws it above the Unsealed Wrath top bar so both can show. Its dropdown defaults to Silent.
+
+### Sound options
+
+The original only plays its Spell Alert sound when an alert pulses. This fork adds two optional overlay properties to the shared code (`components/effect.lua`, `components/display.lua`, `SpellActivationOverlay.lua`, `components/sound.lua`):
+
+- `sound`: `true`, `false`, or a function returning one of them, checked each time the overlay appears. When set, it replaces the "only when pulsing" rule.
+- `soundKit`: play this sound kit (once per frame) instead of the Spell Alert sound.
+
+The addon's global sound setting still has to be on. The Paladin alerts use string option values (`"sound"` / `"silent"`) from the original's dropdown variants, and a `sound` function that reads the option. Upstream effects don't set `sound`, so they behave as before.
 
 ### Righteous Fury missing
 
-Shown while the Shieldsworn talent (1328544) is taken and Righteous Fury (25780) is not on you, in or out of combat. It's a pulsing red arc on the left and right plus a red bar at the top and bottom, drawn above other alerts.
+Shown while the Shieldsworn talent (1328544) is taken and Righteous Fury (25780) is not on you, in or out of combat. It's a pulsing red arc on the left and right plus a red bar at the top and bottom, drawn above other alerts. Sound dropdown defaults to "With sound".
 
 Shieldsworn is the Protection capstone, so "has Shieldsworn" stands in for "is Protection". 1328551 is a different spell: the 6-second spell-block buff Shieldsworn grants.
 
@@ -39,18 +52,19 @@ Shown while all of these are true:
 
 While Holy Shield is on cooldown, a timer re-checks when the cooldown ends.
 
-The alert is a pulsing blue arc on both sides, scaled to 1.35 and pushed outward (`outer = 0.55`). That keeps it outside the regular proc alerts so both can show at once.
+The alert is a pulsing blue arc on both sides, scaled to 1.35 and pushed outward (`outer = 0.55`). That keeps it outside the regular proc alerts so both can show at once. Sound dropdown defaults to "With sound".
 
 Spell IDs were checked on Wowhead's WoW Forever database in December 2026.
 
 ## Removed from the original
 
 - All class modules except `classes/common.lua` and `classes/paladin.lua`, their option defaults and their settings migrations.
+- Shared components are otherwise unchanged, apart from the optional `sound` / `soundKit` overlay properties above.
 - CurseForge: project ID in the TOC, `_curse/`, release-note drafts, the welcome banner pointing to CurseForge/Discord.
 - `.vscode/` and the Windows `zip.exe` / `bzip2.dll` packaging binaries.
 - Builds for every flavor except Forever.
 
-Shared components (`components/`, `variables/`, `options/`) are unchanged, so upstream fixes still merge cleanly. Code in them for other classes or flavors is inert here.
+Shared components (`components/`, `variables/`, `options/`) are kept close to the original, so upstream fixes still merge cleanly. Code in them for other classes or flavors is inert here.
 
 ## Tests
 
@@ -58,7 +72,7 @@ Shared components (`components/`, `variables/`, `options/`) are unchanged, so up
 
 1. `luac5.1 -p` on every Lua file (syntax).
 2. `tests/check_files.py`: every file the TOC or an XML `Script`/`Include` names exists, every XML file parses, and every Lua file in `classes/`, `components/`, `options/` and `variables/` is loaded by the TOC.
-3. `tests/test_paladin.lua`: loads the real `project.lua`, class files, defaults and `db.lua` against stubbed WoW APIs, then checks that only the Paladin is registered, the Unsealed Wrath overlays (top bar at 1-3 echoes, sides at 3, nothing pulsing, red vs yellow), the 3-echo sound rules, both warning conditions (including the cooldown timer), the option defaults and the `[3]` to `[0]` migration.
+3. `tests/test_paladin.lua`: loads the real `project.lua`, class files, defaults and `db.lua` against stubbed WoW APIs, then checks that only the Paladin is registered, the Unsealed Wrath overlays (top bar at 1-3 echoes, sides at 3, one option per stage, nothing pulsing, red vs yellow), the Hammer of Wrath bar, that every sound dropdown switches its overlay's sound, both warning conditions (including the cooldown timer), the option defaults and the `[3]` migration.
 4. A package build, then a syntax check of the minified Lua in the zip.
 
 These are offline checks. They can't prove the alerts look right in game.

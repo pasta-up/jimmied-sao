@@ -4,7 +4,9 @@ Personal Paladin-only fork for WoW Forever. Release versions come from the VERSI
 
 #### v1.0 (based on SpellActivationOverlay 3.1.4)
 
-- Unsealed Wrath: steady top bar that shrinks with the echo timer at 1-3 echoes; sides plus a short quiet sound at 3 echoes; red for Echo of Command, yellow for other echoes; no pulsing
+- Unsealed Wrath: steady top bar that shrinks with the echo timer at 1-3 echoes; sides plus a short quiet sound at 3 echoes; red for Echo of Command, yellow for other echoes; no pulsing; one option per stage
+- New: Hammer of Wrath usable (white top bar, silent by default)
+- New: "With sound / Silent" dropdown on every new alert (per-overlay `sound` / `soundKit` support in the shared code)
 - New: Righteous Fury missing (red, all edges) while Shieldsworn is taken
 - New: Holy Shield missing in combat while off cooldown (blue, larger outer arc) while Shieldsworn is taken
 - Removed every class except Paladin, all flavors except Forever, and CurseForge publishing
