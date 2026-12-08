@@ -4,6 +4,12 @@ Personal Paladin-only fork for WoW Forever. Release versions come from the VERSI
 
 #### Next
 
+- HUD rings: thick inner ring and thin translucent outer ring; settings are now only Distance From Center and Gap Between Rings
+- Paladin specs: mark primary/secondary spec as Retribution and/or Protection in `/sao`
+- Unsealed Wrath (Command / Other): warmup (1-2 echoes, steady shrinking top bar) and max (3 echoes, adds flashing sides) options with their own sound dropdowns; Retribution specs only; pale yellow for other echoes
+- Hammer of Wrath ready: outer ring top, white; only in combat with the target at 20% health or less
+- Righteous Fury missing: outer ring sides, blue, in combat, Protection specs (no longer tied to Shieldsworn)
+- Holy Shield missing: outer ring bottom, cyan, Protection specs
 - Addon folder renamed to `jimmysao` (TOC, textures, masks, sound and release zip `jimmysao-<version>-forever.zip`); remove the old `SpellActivationOverlay` folder
 
 #### v1.0 (based on SpellActivationOverlay 3.1.4)

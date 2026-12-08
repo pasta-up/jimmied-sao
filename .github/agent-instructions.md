@@ -14,12 +14,13 @@ This is a **personal fork** of SpellActivationOverlay (SAO), kept for one player
 
 These are the reason the fork exists. Keep them working, and keep `tests/test_paladin.lua` covering them.
 
-1. **Unsealed Wrath echoes** (talent 1310735): any echoes = steady top bar that shrinks with the echo timer, never pulses, no sound. 3 echoes = sides pop up too, plus one short quiet sound (overlay `soundKit`, not SAO pulse). Echo of Command (1311703) red, all other echoes (1311701 + aka) yellow. Each effect has one option per stage (index 1, 2, 3); stage 3 has the sound dropdown. Only with the talent.
-2. **Righteous Fury missing** (25780): aggressive red flash while the Shieldsworn talent (1328544) is taken and Righteous Fury is off. Shieldsworn means "Protection spec".
-3. **Holy Shield missing** (ranks 20925, 20927, 20928): blue-ish flash while Shieldsworn is taken, in combat, no Holy Shield buff, and Holy Shield is off cooldown (the 1.5 s GCD doesn't count). It must be drawn as a larger arc outside the normal alerts (`scale` > 1, `outer` > 0) so it can show alongside other procs.
-4. **Hammer of Wrath usable** (24275): steady white top bar while usable and off cooldown, above the echo bar (`outer`). No sound by default.
-5. **Sound toggles:** every alert above has an in-game "With sound" / "Silent" dropdown (string variants; option value `"sound"`/`"silent"`), wired through the per-overlay `sound` (bool or function) and `soundKit` properties added to the shared code.
-4. Each alert has its own on/off option in `/sao`, enabled by default (`options/defaults.lua`).
+1. **HUD rings:** inner ring (thicker, opaque) and outer ring (thinner, longer, translucent), with a clear gap. Overlays pick one with `ring`. The only geometry settings are the inner ring's distance from the center (default close, can go wide) and the gap slider; the outer ring must always be outside the inner ring.
+2. **Spec roles:** `/sao` checkboxes mark primary/secondary spec as Retribution and/or Protection (not exclusive).
+3. **Unsealed Wrath (Command) / (Other)** (talent 1310735, Retribution specs only, inner ring): warmup (1-2 echoes) = top bar that never flashes and shrinks with the echo timer; max (3 echoes) = top bar + flashing sides. Command (1311703) red, other echoes (1311701 + aka) pale yellow. Options: warmup [1] (2 echoes aliased to it) and max [3], each with a sound dropdown; defaults warmup silent, max with sound.
+4. **Hammer of Wrath ready** (24275): outer ring, top only, white, no pulse, default silent. Only in combat, usable, off cooldown, and target at 20% health or less.
+5. **Righteous Fury missing** (25780): outer ring, sides only, blue. In combat, Protection spec, buff missing.
+6. **Holy Shield missing** (20925/20927/20928): outer ring, bottom, cyan. In combat, Protection spec, buff missing, off cooldown (1.5 s GCD ignored).
+7. **Menu labels:** "Hammer of Wrath ready", "Unsealed Wrath (Command): warmup/max", "Unsealed Wrath (Other): warmup/max", "Righteous Fury missing", "Holy Shield missing". Every option has a "With sound" / "Silent" dropdown (option value `"sound"`/`"silent"`).
 
 Upstream Paladin effects stay as they are unless the owner asks.
 

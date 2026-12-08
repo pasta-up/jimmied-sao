@@ -6,14 +6,18 @@ A personal, **Paladin-only** fork of [SpellActivationOverlay](https://github.com
 
 ## What's different from the original
 
-- **Unsealed Wrath echoes:** with any echoes, a steady top bar shrinks with the echo timer (no sound, no flashing). At 3 echoes both sides pop up too, with a short, quiet sound. Echo of Command is red, every other echo yellow. Needs the Unsealed Wrath talent. Each stage (1, 2 and 3 echoes) has its own option.
-- **Hammer of Wrath usable:** steady white bar at the top while Hammer of Wrath can be cast and is off cooldown. Silent by default.
-- **Righteous Fury missing:** aggressive red flash on all four screen edges while you have the Shieldsworn talent and Righteous Fury is off.
-- **Holy Shield missing:** blue flash in a larger, outer arc while you have Shieldsworn, are in combat, Holy Shield is down and it's off cooldown. It sits outside the normal alerts, so both can show at once.
-- Every other class is removed. Paladin effects from the original are unchanged.
-- WoW Forever only. No CurseForge publishing; releases are GitHub zips.
+Alerts sit on two HUD rings around your character: a thick, bright **inner ring** and a thin, translucent **outer ring**.
 
-In the addon's Paladin options (`/sao`), every alert can be turned off, and each new alert has a **With sound / Silent** dropdown.
+- **Unsealed Wrath (Command / Other)** (inner ring, Retribution specs): *warmup* (1-2 echoes) is a steady top bar that shrinks with the echo timer; *max* (3 echoes) keeps the bar and flashes both sides. Command is red, other echoes pale yellow.
+- **Hammer of Wrath ready** (outer ring, top, white): in combat, target at 20% health or less, Hammer of Wrath usable and off cooldown.
+- **Righteous Fury missing** (outer ring, sides, blue): in combat in a Protection spec without Righteous Fury.
+- **Holy Shield missing** (outer ring, bottom, cyan): in combat in a Protection spec, Holy Shield down and off cooldown.
+- Every other class is removed. WoW Forever only; releases are GitHub zips.
+
+In `/sao`:
+- **Distance From Center** moves the rings in or out; **Gap Between Rings** sets the space between them. The outer ring always stays outside the inner one.
+- **Paladin specs** marks whether your primary and/or secondary spec is Retribution and/or Protection (both are allowed).
+- Every alert stage has a **With sound / Silent** dropdown. Defaults: Unsealed Wrath warmup silent, max with sound; Hammer of Wrath silent; the Protection warnings with sound.
 
 ## Install
 
