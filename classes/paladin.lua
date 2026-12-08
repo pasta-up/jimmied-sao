@@ -20,6 +20,28 @@ local templarsVerdict = 85256;
 local wordOfGlory = 85673;
 local zealotry = 85696;
 
+--[[
+    jimmied-sao: per-alert sound toggle. The alert's option stores "sound" or "silent" (a dropdown next to its
+    checkbox in /sao) instead of true; the overlay's 'sound' function reads it when the alert shows. See DETAILS.md.
+]]
+local soundVariantValues = {
+    { value = "sound", text = "With sound", width = 10 },
+    { value = "silent", text = "Silent", width = 6 },
+};
+
+local function soundOption(spellID, optionIndex, option)
+    option = option or {};
+    option.variants = SAO:CreateStringVariants("alert", spellID, optionIndex, soundVariantValues);
+    return option;
+end
+
+local function soundIsOn(spellID, optionIndex)
+    return function()
+        local options = SAO:GetOverlayOptions(spellID);
+        return type(options) == 'table' and options[optionIndex] == "sound";
+    end
+end
+
 local handlerTruncateTo3HolyPower = {
     [SAO.MOP_AND_ONWARD] = {
         onAboutToApplyHash = function(hashCalculator)
@@ -76,7 +98,17 @@ local function useHammerOfWrath()
             "how",
             SAO.ALL_PROJECTS - SAO.MOP_AND_ONWARD, -- Already glowing natively by the game client in Mists of Pandaria and onward
             how,
-            "counter"
+            "counter",
+            {
+                -- jimmied-sao (Forever): steady white bar at the top while Hammer of Wrath is usable and off cooldown,
+                -- above the Unsealed Wrath top bar (outer); silent unless its option says "With sound"
+                overlay = SAO.IsForever() and {
+                    texture = "generictop_01", position = "Top", color = { 255, 255, 255 }, desaturate = true,
+                    scale = 0.9, outer = 0.45, pulse = false,
+                    sound = soundIsOn(how, 0),
+                    option = soundOption(how, 0),
+                } or nil,
+            }
         );
     end
 end
@@ -378,22 +410,203 @@ local function useArtOfWar()
     end
 end
 
-local function useUnsealedWrath()
+--[[
+    jimmied-sao: Unsealed Wrath echoes. Details: DETAILS.md
+    - Any echoes: top bar that never pulses and shrinks with the echo buff's timer (global visual countdown option).
+    - 3 echoes: both sides pop up as well, with a short quiet sound (no pulsing).
+    - Echo of Command is tinted red, every other echo yellow; each has its own option.
+]]
+local unsealedWrathTalent = 1310735;
+local echoOfCommand = 1311703;
+local otherEchoes = {
+    1311701, -- Echo of Fury (represents the other echoes)
+    1311704, -- Echo of Righteousness
+    1311705, -- Echo of Justice
+    1328198, -- Echo of Light
+    1328206, -- Echo of Wisdom
+};
+local echoSoundKit = SOUNDKIT and SOUNDKIT.MAP_PING or 3175; -- Short, soft ping
+
+-- One option per stage: [1] = 1 echo, [2] = 2 echoes, [3] = 3 echoes ("sound"/"silent"); see DETAILS.md
+local function createUnsealedWrathEffect(name, spellID, aka, color)
+    local base = { texture = "denounce", position = "Top", color = color, desaturate = true, pulse = false, sound = false };
+    local sides = { texture = "art_of_war", position = "Left + Right (Flipped)", color = color, desaturate = true, pulse = false,
+                    sound = soundIsOn(spellID, 3), soundKit = echoSoundKit };
+    local function at(stacks, template, option)
+        local overlay = { stacks = stacks, option = option or false };
+        for k, v in pairs(template) do overlay[k] = v; end
+        return overlay;
+    end
     SAO:CreateEffect(
-        "unsealed_wrath",
+        name,
         SAO.FOREVER,
-        1311703, -- Echo of Command
+        spellID,
         "aura",
         {
-            aka = {
-                1311701, -- Echo of Fury
-                1311704, -- Echo of Righteousness
-                1311705, -- Echo of Justice
-                1328198, -- Echo of Light
-                1328206, -- Echo of Wisdom
+            aka = aka,
+            talent = unsealedWrathTalent,
+            overlays = {
+                at(1, base, { setupHash = SAO:HashNameFromStacks(1) }),
+                at(2, base, { setupHash = SAO:HashNameFromStacks(2) }),
+                at(3, sides),
+                at(3, base, soundOption(spellID, 3, { setupHash = SAO:HashNameFromStacks(3) })),
             },
-            talent = 1310735, -- Unsealed Wrath
-            overlay = { stacks = 3, texture = "denounce", position = "Top" },
+        }
+    );
+end
+
+local function useUnsealedWrath()
+    createUnsealedWrathEffect("unsealed_wrath_command", echoOfCommand, nil, { 255, 64, 48 });
+    createUnsealedWrathEffect("unsealed_wrath", otherEchoes[1], { otherEchoes[2], otherEchoes[3], otherEchoes[4], otherEchoes[5] }, { 255, 215, 64 });
+end
+
+--[[
+    jimmied-sao: Protection warnings (Forever), both only while the Shieldsworn talent is taken.
+    - Righteous Fury missing: aggressive red flash on all four edges.
+    - Holy Shield missing in combat while it is off cooldown: blue flash in a larger, outer arc,
+      so it can show at the same time as the regular proc alerts.
+    Details: DETAILS.md
+]]
+local righteousFury = 25780;
+local holyShieldRanks = { 20925, 20927, 20928 }; -- Buff IDs are the spell IDs
+local shieldsworn = 1328544; -- Talent (1328551 is its 6 sec spell-block buff)
+local gcdThreshold = 1.5; -- A cooldown this short is only the global cooldown
+
+local function hasPlayerAuraFromList(spellIDs)
+    for _, spellID in ipairs(spellIDs) do
+        if SAO:HasPlayerAuraBySpellID(spellID) then
+            return true;
+        end
+    end
+    return false;
+end
+
+local function highestKnownRank(spellIDs)
+    for i = #spellIDs, 1, -1 do
+        if IsPlayerSpell(spellIDs[i]) then -- Exact rank (SAO:IsSpellLearned matches any rank by name)
+            return spellIDs[i];
+        end
+    end
+    return nil;
+end
+
+-- Seconds until the spell is off cooldown; 0 if it is ready or only on the global cooldown
+local function cooldownRemaining(spellID)
+    local start, duration;
+    if C_Spell and C_Spell.GetSpellCooldown then
+        local info = C_Spell.GetSpellCooldown(spellID);
+        if info then
+            start, duration = info.startTime, info.duration;
+        end
+    else
+        start, duration = GetSpellCooldown(spellID);
+    end
+    if type(start) ~= 'number' or type(duration) ~= 'number' or duration <= gcdThreshold then
+        return 0;
+    end
+    return math.max(0, start + duration - GetTime());
+end
+
+local function refreshCustom(bucket, state)
+    bucket:setCustom(bucket.custom.isActivated(bucket, state));
+end
+
+SAO.JimmiedPaladin = {
+    soundIsOn = soundIsOn,
+    echoOfCommand = echoOfCommand,
+    otherEchoes = otherEchoes,
+    righteousFury = righteousFury,
+    holyShieldRanks = holyShieldRanks,
+    shieldsworn = shieldsworn,
+
+    isRighteousFuryMissing = function(bucket, state)
+        return not SAO:HasPlayerAuraBySpellID(righteousFury);
+    end,
+
+    isHolyShieldMissing = function(bucket, state)
+        local inCombat = state.inCombat;
+        if inCombat == nil then
+            inCombat = UnitAffectingCombat("player") and true or false;
+        end
+        if not inCombat then
+            return false;
+        end
+
+        local rank = highestKnownRank(holyShieldRanks);
+        if not rank or hasPlayerAuraFromList(holyShieldRanks) then
+            return false;
+        end
+
+        local remaining = cooldownRemaining(rank);
+        if remaining > 0 then
+            -- Re-check once the cooldown ends; a newer timer replaces this one
+            state.timerToken = (state.timerToken or 0) + 1;
+            local token = state.timerToken;
+            C_Timer.After(remaining + 0.05, function()
+                if state.timerToken == token then
+                    refreshCustom(bucket, state);
+                end
+            end);
+            return false;
+        end
+        return true;
+    end,
+};
+
+local function useRighteousFuryWarning()
+    local red = { 255, 32, 32 };
+    SAO:CreateEffect(
+        "righteous_fury_missing",
+        SAO.FOREVER,
+        righteousFury,
+        "custom",
+        {
+            talent = shieldsworn,
+            custom = {
+                isActivated = SAO.JimmiedPaladin.isRighteousFuryMissing,
+                events = {
+                    [{ "UNIT_AURA", "player" }] = refreshCustom,
+                    ["PLAYER_ENTERING_WORLD"] = refreshCustom,
+                },
+            },
+            overlays = {
+                { texture = "genericarc_05", position = "Left + Right (Flipped)", color = red, scale = 1.1, level = 9, pulse = true,
+                  sound = soundIsOn(righteousFury, 0), option = soundOption(righteousFury, 0) },
+                { texture = "generictop_01", position = "Top + Bottom (Flipped)", color = red, scale = 1.1, level = 9, pulse = true,
+                  sound = soundIsOn(righteousFury, 0), option = false },
+            },
+        }
+    );
+end
+
+local function useHolyShieldWarning()
+    local blue = { 64, 160, 255 };
+    SAO:CreateEffect(
+        "holy_shield_missing",
+        SAO.FOREVER,
+        holyShieldRanks[1],
+        "custom",
+        {
+            talent = shieldsworn,
+            custom = {
+                isActivated = SAO.JimmiedPaladin.isHolyShieldMissing,
+                events = {
+                    [{ "UNIT_AURA", "player" }] = refreshCustom,
+                    ["PLAYER_REGEN_DISABLED"] = function(bucket, state)
+                        state.inCombat = true;
+                        refreshCustom(bucket, state);
+                    end,
+                    ["PLAYER_REGEN_ENABLED"] = function(bucket, state)
+                        state.inCombat = false;
+                        refreshCustom(bucket, state);
+                    end,
+                    ["SPELL_UPDATE_COOLDOWN"] = refreshCustom,
+                    ["SPELLS_CHANGED"] = refreshCustom,
+                },
+            },
+            -- Larger arc pushed outside the regular alerts (outer), so both can show at once
+            overlay = { texture = "genericarc_02", position = "Left + Right (Flipped)", color = blue, scale = 1.35, outer = 0.55, level = 3, pulse = true,
+                        sound = soundIsOn(holyShieldRanks[1], 0), option = soundOption(holyShieldRanks[1], 0) },
         }
     );
 end
@@ -464,6 +677,8 @@ local function registerClass(self)
     useDivineCrusader(); -- T16 4pc
     usePrayForLight(); -- Titan Reforged: Wrath
     useUnsealedWrath();
+    useRighteousFuryWarning();
+    useHolyShieldWarning();
 
     -- Passive abilities
     useSupplication();

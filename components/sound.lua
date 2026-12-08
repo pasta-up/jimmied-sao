@@ -42,6 +42,19 @@ function SAO.PlaySpellAlertSound(self)
     end
 end
 
+-- jimmied-sao: play a game SOUNDKIT once per frame (e.g. "Left + Right" shows two overlays at the same time)
+local timeOfLastSoundKit = {}
+function SAO.PlaySoundKitOnce(self, soundKit)
+    if GetTime() == timeOfLastSoundKit[soundKit] then
+        return;
+    end
+    local willPlay, soundHandle = PlaySound(soundKit, "SFX");
+    if willPlay then
+        timeOfLastSoundKit[soundKit] = GetTime();
+        return soundHandle;
+    end
+end
+
 -- Stop playing a Spell Alert sound effect
 -- @param handle Sound handle returned by PlaySpellAlertSound()
 -- @param fadeoutTime (optional) fade out duration in milliseconds

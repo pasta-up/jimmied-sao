@@ -106,6 +106,8 @@ SAO.Display = {
             b = overlay.color and overlay.color[3] or 255,
             a = overlay.color and overlay.color[4] or 255,
             desaturate = overlay.desaturate,
+            sound = overlay.sound,
+            soundKit = overlay.soundKit,
             text = overlay.text,
             autoPulse = type(overlay.autoPulse) == 'function' and overlay.autoPulse or overlay.autoPulse ~= false, -- true by default
             combatOnly = overlay.combatOnly == true, -- false by default
@@ -189,6 +191,11 @@ SAO.Display = {
         if overlay and overlay.desaturate then
             extra = extra or {};
             extra.desaturate = true;
+        end
+        if overlay and type(overlay.sound) ~= 'nil' then -- jimmied-sao: per-overlay sound
+            extra = extra or {};
+            extra.sound = overlay.sound;
+            extra.soundKit = overlay.soundKit;
         end
         if self.parent and self.parent.auraProps and self.parent.auraProps.debuff then
             extra = extra or {};

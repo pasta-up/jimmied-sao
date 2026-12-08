@@ -1,0 +1,67 @@
+# Every push to main (merged PR): run the checks, then publish a GitHub release vMAJOR.MINOR.PATCH with the Forever zip.
+# MAJOR.MINOR comes from VERSION; PATCH = previous patch for that MAJOR.MINOR + 1. See DETAILS.md.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Lua 5.1 and zip
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1 zip unzip
+
+      - name: Next version
+        id: version
+        run: |
+          base=$(tr -d '[:space:]' < VERSION)
+          [[ "$base" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION must be MAJOR.MINOR, got '$base'"; exit 1; }
+          last=$(git tag --list "v$base.*" | sed "s/^v$base\.//" | grep -E '^[0-9]+$' | sort -n | tail -1)
+          version="$base.$(( ${last:--1} + 1 ))"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing $version"
+
+      - name: Build and check the zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          _script/package.sh "$VERSION"
+          zip="_release/SpellActivationOverlay-$VERSION-forever.zip"
+          unzip -p "$zip" SpellActivationOverlay/SpellActivationOverlay.toc | grep -q "^## Version: $VERSION" || { echo "::error::TOC version mismatch"; exit 1; }
+          unzip -l "$zip" | grep -q 'SpellActivationOverlay/classes/paladin.lua' || { echo "::error::zip lacks paladin.lua"; exit 1; }
+          find _release/forever -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" "_release/SpellActivationOverlay-$VERSION-forever.zip" \
+            --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes --latest
+
+      - name: Verify the release downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p /tmp/verify
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p "SpellActivationOverlay-$VERSION-forever.zip" -D /tmp/verify
+          cmp "/tmp/verify/SpellActivationOverlay-$VERSION-forever.zip" "_release/SpellActivationOverlay-$VERSION-forever.zip"
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/SpellActivationOverlay-$VERSION-forever.zip" >> "$GITHUB_STEP_SUMMARY"

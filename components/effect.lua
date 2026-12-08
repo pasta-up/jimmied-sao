@@ -303,6 +303,8 @@ local function addOneOverlay(overlays, overlayConfig, project, default, triggers
         scale = overlayConfig.scale or default.scale,
         color = color,
         desaturate = getValueOrDefault(overlayConfig.desaturate, default.desaturate),
+        sound = getValueOrDefault(overlayConfig.sound, default.sound), -- jimmied-sao: nil (pulse decides), boolean or function
+        soundKit = overlayConfig.soundKit or default.soundKit, -- jimmied-sao: play this SOUNDKIT instead of the Spell Alert sound
         pulse = getValueOrDefault(overlayConfig.pulse, default.pulse),
         text = getValueOrDefault(overlayConfig.text, default.text),
         option = mergeOption(default.option, overlayConfig.option),
@@ -767,6 +769,8 @@ local function RegisterNativeEffectNow(self, effect)
                 scale = scale,
                 color = color,
                 desaturate = desaturate,
+                sound = overlay.sound,
+                soundKit = overlay.soundKit,
                 autoPulse = autoPulse,
                 combatOnly = combatOnly,
                 text = text,

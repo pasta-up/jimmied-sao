@@ -59,112 +59,7 @@ end
 ]]
 
 local migrations = {
-    {"0.9.1", function(db)
-        -- Warrior glowing buttons changed from boolean to string
-        local warriorSpells = {
-            7384, -- Overpower
-            6572, -- Revenge
-            5308, -- Execute
-        }
-        for _, spellID in ipairs(warriorSpells) do
-            promoteOptionFromBoolToString(db, "WARRIOR", "glow", spellID, spellID);
-        end
-
-        -- Classic Era mages probably want Clearcasting by default, because it's the only proc available
-        if SAO.IsEra() then
-            db.classes["MAGE"]["alert"][12536][0] = SAO.defaults.classes["MAGE"]["alert"][12536][0];
-        end
-    end},
-
-    {"1.1.2", function(db)
-        -- Rogue Riposte options changed from boolean to string
-        local riposte = 14251;
-        promoteOptionFromBoolToString(db, "ROGUE", "alert", riposte, 0);
-        promoteOptionFromBoolToString(db, "ROGUE", "glow", riposte, riposte);
-    end},
-
-    {"1.3.1", function(db)
-        -- Cataclysm introduced Pyroblast!, a variant from Pyroblast (notice the bang '!' character in the former spell name)
-        -- We copy options from Pyroblast to Pyroblast!, because we assume mages want to keep the same option
-        local hotStreak = 48108;
-        local pyro = 11366;
-        local pyroBang = 92315;
-        transferOption(db, "MAGE", "glow", hotStreak, pyro, hotStreak, pyroBang);
-
-        -- Same for Fingers of Frost, which has a new spell ID, because the effect was reworked
-        local fingersOfFrostWrath = 74396;
-        local fingersOfFrostCata = 44544;
-        local iceLance = 30455;
-        local deepFreeze = 44572;
-        transferOption(db, "MAGE", "alert", fingersOfFrostWrath, 0, fingersOfFrostCata, 0);
-        transferOption(db, "MAGE", "glow", fingersOfFrostWrath, iceLance, fingersOfFrostCata, iceLance);
-        transferOption(db, "MAGE", "glow", fingersOfFrostWrath, deepFreeze, fingersOfFrostCata, deepFreeze);
-    end},
-
-    {"1.4.0", function(db)
-        -- Priest's Serendipity in Cataclysm has 2 stacks at most (down from 3 in Wrath)
-        -- We copy options from Wrath:0/3 to Cataclysm:1/2, because we assume priests want to transfer these settings
-        local serendipityWrath = 63734;
-        local serendipityCata = 63735;
-        local greaterHeal = 2060;
-        local prayerOfHealing = 596;
-        transferOption(db, "PRIEST", "alert", serendipityWrath, 0, serendipityCata, 1);
-        transferOption(db, "PRIEST", "alert", serendipityWrath, 3, serendipityCata, 2);
-        transferOption(db, "PRIEST", "glow", serendipityWrath, greaterHeal, serendipityCata, greaterHeal);
-        transferOption(db, "PRIEST", "glow", serendipityWrath, prayerOfHealing, serendipityCata, prayerOfHealing);
-    end},
-
-    {"1.4.3", function(db)
-        -- Priest's Surge of Lightning in Cataclysm triggers a new version of Flash Heal
-        local surgeOfLightWrath = 33151;
-        local surgeOfLightCata = 88688;
-        local flashHeal = 2061;
-        local flashHealNoMana = 101062;
-        transferOption(db, "PRIEST", "glow", surgeOfLightWrath, flashHeal, surgeOfLightCata, flashHealNoMana);
-    end},
-
-    {"2.5.0", function(db)
-        -- Priest's Surge of Lightning in Mists of Pandaria triggers again the normal Flash Heal, but uses another buff
-        local surgeOfLightCata = 88688;
-        local surgeOfLightMoP = 114255;
-        local flashHealNoMana = 101062;
-        local flashHeal = 2061;
-        transferOption(db, "PRIEST", "alert", surgeOfLightCata, 0, surgeOfLightMoP, 0);
-        transferOption(db, "PRIEST", "glow", surgeOfLightCata, flashHealNoMana, surgeOfLightMoP, flashHeal);
-    end},
-
-    {"2.5.7", function(db)
-        -- Shaman's Lava Burst glowing button should be disabled by default starting from Mists of Pandaria
-        if SAO.IsProject(SAO.MOP_AND_ONWARD) then
-            local lavaBurst = 51505;
-            overwriteOption(db, "SHAMAN", "glow", lavaBurst, lavaBurst, false);
-        end
-    end},
-
-    {"2.7.5", function(db)
-        -- Era/TBC/Wrath Shaman Elemental Focus option changed from boolean to string
-        if SAO.IsProject(SAO.ERA + SAO.TBC + SAO.WRATH) then
-            local elemantalFocus = 16246;
-            promoteOptionFromBoolToString(db, "SHAMAN", "alert", elemantalFocus, 0);
-        end
-    end},
-
-    {"2.8.7", function(db)
-        -- During Forever Beta, at some point Druid's Omen of Clarity used the wrong node ID for its alert
-        if SAO.IsProject(SAO.FOREVER + SAO.RETAIL) then
-            local omenOfClarity = 16870;
-            transferOption(db, "DRUID", "alert", omenOfClarity, -1, omenOfClarity, 0);
-            overwriteOption(db, "DRUID", "alert", omenOfClarity, -1, nil);
-        end
-    end},
-
-    {"2.9.0", function(db)
-        -- Mage's Frozen debuff should be enabled by default in Forever
-        if SAO.IsProject(SAO.FOREVER) then
-            local frozenDebuff = 5276; -- Representative of spells triggering Frozen effect
-            overwriteOption(db, "MAGE", "alert", frozenDebuff, 0, true);
-        end
-    end},
+    -- jimmied-sao keeps only the Paladin module: the upstream migrations for other classes were removed with them.
 
     {"3.0.0", function(db)
         -- Initialize new alert's countdown options from former alert's timer option
@@ -174,11 +69,12 @@ local migrations = {
         end
     end},
 
-    {"3.1.3", function(db)
-        -- In Forever, copy Mage's Heating Up's [0] spell alert option to [3], unless [3] is already set
-        if SAO.IsForever() then
-            local spellID = 400625; -- Heating Up (Forever)
-            transferOption(db, "MAGE", "alert", spellID, 0, spellID, 3);
+    {"3.1.5", function(db)
+        -- jimmied-sao: the Echo of Command [3] option (3 echoes) now picks "sound" or "silent" instead of true.
+        local paladin = db.classes and db.classes["PALADIN"];
+        local echoOfCommand = paladin and paladin.alert and paladin.alert[1311703];
+        if type(echoOfCommand) == "table" and echoOfCommand[3] == true then
+            echoOfCommand[3] = "sound";
         end
     end},
 }
