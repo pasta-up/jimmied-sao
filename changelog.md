@@ -2,6 +2,10 @@
 
 Personal Paladin-only fork for WoW Forever. Release versions come from the VERSION file and Git tags (see DETAILS.md).
 
+#### Next
+
+- Addon folder renamed to `jimmysao` (TOC, textures, masks, sound and release zip `jimmysao-<version>-forever.zip`); remove the old `SpellActivationOverlay` folder
+
 #### v1.0 (based on SpellActivationOverlay 3.1.4)
 
 - Unsealed Wrath: steady top bar that shrinks with the echo timer at 1-3 echoes; sides plus a short quiet sound at 3 echoes; red for Echo of Command, yellow for other echoes; no pulsing; one option per stage

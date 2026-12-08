@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Forever release zip of jimmied-sao: _release/SpellActivationOverlay-<version>-forever.zip
+# Builds the Forever release zip of jimmied-sao: _release/jimmysao-<version>-forever.zip
 # Usage: _script/package.sh [version]   (default: "dev"). Details: DETAILS.md
 set -euo pipefail
 CWD=$(cd -P "$(dirname "$0")" && pwd)
@@ -20,12 +20,12 @@ prunedev() {
     FILES_TO_REMOVE=(variables/_template.lua)
     for filetoremove in "${FILES_TO_REMOVE[@]}"
     do
-        rm -f SpellActivationOverlay/"$filetoremove" || bye "Cannot remove file $filetoremove"
+        rm -f jimmysao/"$filetoremove" || bye "Cannot remove file $filetoremove"
     done
 
     # Remove developer-specific calls in code
     echo -ne " \033[s" # Save cursor position
-    PATHS_WITH_DEV_CODE=( $(find SpellActivationOverlay/ -type f -name '*.lua' -exec grep -HEm1 '(SAO:Trace|DEV_ONLY|assertsafe)' \{} \; | cut -d: -f1) )
+    PATHS_WITH_DEV_CODE=( $(find jimmysao/ -type f -name '*.lua' -exec grep -HEm1 '(SAO:Trace|DEV_ONLY|assertsafe)' \{} \; | cut -d: -f1) )
     NB_PATHS_WITH_DEV_CODE=${#PATHS_WITH_DEV_CODE[@]}
     NB_FILES_PROCESSED=0
     echo -n "[1/2] 0/${NB_PATHS_WITH_DEV_CODE}"
@@ -58,7 +58,7 @@ prunedev() {
 
     # Pseudo-minify by removing things like comments and blank lines
     # Must be done after removing DEV_ONLY blocks to avoid removing comments that would contain DEV_ONLY markers
-    PATHS_TO_MINIFY=( $(find SpellActivationOverlay/ -type f -name '*.lua') )
+    PATHS_TO_MINIFY=( $(find jimmysao/ -type f -name '*.lua') )
     NB_PATHS_TO_MINIFY=${#PATHS_TO_MINIFY[@]}
     NB_FILES_PROCESSED=0
     echo -ne "\033[u"; printf "%$((8 + 2 * ${#NB_PATHS_WITH_DEV_CODE}))s" ""; echo -ne "\033[u" # Erase former progress line
@@ -67,7 +67,7 @@ prunedev() {
     do
         # Preserve top long-comment block for embedded libs (typically license headers)
         preserved_header=""
-        if [[ "$filename" == SpellActivationOverlay/libs/* ]]
+        if [[ "$filename" == jimmysao/libs/* ]]
         then
             preserved_header=$(sed -n '1{/^[[:space:]]*--\[\[/!q};1,/^[[:space:]]*\]\]/p' "$filename")
         fi
@@ -126,8 +126,8 @@ prunedev() {
 prunecopyright() {
     for expansion in "$@"
     do
-        grep -q "World of Warcraft.*${expansion}" SpellActivationOverlay/SpellActivationOverlay.toc || bye "Cannot find copyright of expansion ${expansion} in TOC file"
-        sed -i "/World of Warcraft.*${expansion}/,+2d" SpellActivationOverlay/SpellActivationOverlay.toc || bye "Cannot remove copyright of expansion ${expansion} from TOC file"
+        grep -q "World of Warcraft.*${expansion}" jimmysao/jimmysao.toc || bye "Cannot find copyright of expansion ${expansion} in TOC file"
+        sed -i "/World of Warcraft.*${expansion}/,+2d" jimmysao/jimmysao.toc || bye "Cannot remove copyright of expansion ${expansion} from TOC file"
     done
 }
 
@@ -138,13 +138,13 @@ prunecopyright() {
 texbelow() {
     local threshold=$1
     shift
-    awk '/^local mapping/{flag=1;next;next} /^}/{flag=0} flag' SpellActivationOverlay/textures/texname.lua |
+    awk '/^local mapping/{flag=1;next;next} /^}/{flag=0} flag' jimmysao/textures/texname.lua |
         tr " \t" "_" | tr -d "'" |
         awk -F'"' "1${*/#/ \&\& \$2!=}" |
         awk -F'"' "{ if (\$2 <= $threshold) print \$4 }" |
         while read name
         do
-            if [ -e "SpellActivationOverlay/textures/${name,,}.blp" ]; then printf '%s\n' "${name,,}"; fi
+            if [ -e "jimmysao/textures/${name,,}.blp" ]; then printf '%s\n' "${name,,}"; fi
         done
 }
 
@@ -159,20 +159,20 @@ prunetex() {
     echo -n "Cleaning up textures..."
     for texname in "$@"
     do
-        rm -f SpellActivationOverlay/textures/"$texname".* || bye "Cannot cleanup textures from installation"
+        rm -f jimmysao/textures/"$texname".* || bye "Cannot cleanup textures from installation"
     done
     echo
 }
 
 cd "$ROOT"
 rm -rf _release/forever
-mkdir -p _release/forever/SpellActivationOverlay
-cp -R changelog.md LICENSE SpellActivationOverlay.* classes components libs options sounds textures variables _release/forever/SpellActivationOverlay/
+mkdir -p _release/forever/jimmysao
+cp -R changelog.md LICENSE jimmysao.toc SpellActivationOverlay.lua SpellActivationOverlay.xml classes components libs options sounds textures variables _release/forever/jimmysao/
 cd _release/forever
 
 prunedev
 
-TOC=SpellActivationOverlay/SpellActivationOverlay.toc
+TOC=jimmysao/jimmysao.toc
 sed -i 's/\r$//' "$TOC"
 sed -i "s/^## Interface:.*/## Interface: $FOREVER_BUILD_VERSION/" "$TOC"
 sed -i "s/^## Version:.*/## Version: $VERSION/" "$TOC"
@@ -184,7 +184,7 @@ grep -q "|cff66bbff$VERSION|r" "$TOC" || bye "Cannot set version in TOC title"
 # Same pruning as upstream's Forever build
 prunecopyright Pandaria Draenor
 sed -i '/variables.holypower/d' "$TOC"
-rm -f SpellActivationOverlay/variables/holypower.lua
+rm -f jimmysao/variables/holypower.lua
 TEXTURES_NOT_FOR_FOREVER=(
 fury_of_stormrage_yellow
 maelstrom_weapon_6
@@ -195,10 +195,10 @@ maelstrom_weapon_10
 $(texbelow 2888300 450914)
 )
 for texname in "${TEXTURES_NOT_FOR_FOREVER[@]}"; do
-    rm -f SpellActivationOverlay/textures/"$texname".*
+    rm -f jimmysao/textures/"$texname".*
 done
 
-ZIP="SpellActivationOverlay-$VERSION-forever.zip"
+ZIP="jimmysao-$VERSION-forever.zip"
 rm -f "../$ZIP"
-zip -9 -r -q "../$ZIP" SpellActivationOverlay
+zip -9 -r -q "../$ZIP" jimmysao
 echo "Built _release/$ZIP"
