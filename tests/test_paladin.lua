@@ -189,7 +189,7 @@ SpellActivationOverlayDB = {
     classes = { PALADIN = { alert = { [1311703] = { [3] = false } }, glow = {} } },
     questions = {},
 }
-SAO.CurrentClass, SAO.SharedClass = nil, nil
+SAO.CurrentClass, SAO.SharedClass = false, false -- not nil: the stub metatable would answer for nil keys
 SAO:LoadDB()
 local migrated = SpellActivationOverlayDB.classes.PALADIN.alert[1311703]
 check(migrated[0] == false and migrated[3] == nil, "a disabled upstream [3] option should become [0] = false")
