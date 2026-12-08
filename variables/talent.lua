@@ -75,7 +75,8 @@ SAO.Variable:register({
             if bucket.talentTabIndex then
                 local tab, index = bucket.talentTabIndex[1], bucket.talentTabIndex[2];
                 local rank = SAO:GetNbTalentPoints(tab, index);
-                bucket:setTalented(rank > 0);
+                -- jimmied-sao: some talents only count in a spec marked with a role (options/specroles.lua)
+                bucket:setTalented(rank > 0 and SAO:SpecRoleAllowsSpell(bucket.spellID));
             elseif bucket.talentTierColumn then
                 local tier, column = bucket.talentTierColumn[1], bucket.talentTierColumn[2];
                 local rank = SAO:GetNbTalentPoints(tier, column);

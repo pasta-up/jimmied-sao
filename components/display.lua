@@ -108,6 +108,7 @@ SAO.Display = {
             desaturate = overlay.desaturate,
             sound = overlay.sound,
             soundKit = overlay.soundKit,
+            ring = overlay.ring,
             text = overlay.text,
             autoPulse = type(overlay.autoPulse) == 'function' and overlay.autoPulse or overlay.autoPulse ~= false, -- true by default
             combatOnly = overlay.combatOnly == true, -- false by default
@@ -196,6 +197,10 @@ SAO.Display = {
             extra = extra or {};
             extra.sound = overlay.sound;
             extra.soundKit = overlay.soundKit;
+        end
+        if overlay and overlay.ring then -- jimmied-sao: HUD ring
+            extra = extra or {};
+            extra.ring = overlay.ring;
         end
         if self.parent and self.parent.auraProps and self.parent.auraProps.debuff then
             extra = extra or {};

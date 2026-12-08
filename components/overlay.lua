@@ -6,7 +6,16 @@ local Module = "overlay"
 -- This happens e.g., if there is no option for this auraID
 -- @param optionIndex Main indexing of overlay in options
 -- @param optionAnyStacks For aura triggers, the 'aura_stacks=any' counterpart
+-- jimmied-sao: OptionIndexAliases[auraID][index] = otherIndex makes one checkbox drive several displays
+-- (e.g. Unsealed Wrath "warmup" [1] also covers 2 echoes)
+SAO.OptionIndexAliases = SAO.OptionIndexAliases or {};
+
 function SAO:IsOverlayDiscardedByOption(auraID, optionIndex, optionAnyStacks)
+    local aliases = self.OptionIndexAliases[auraID];
+    if aliases and optionIndex and aliases[optionIndex] then
+        optionIndex = aliases[optionIndex];
+    end
+
     if (not SpellActivationOverlayDB) then
         return false; -- By default, do not discard
     end
